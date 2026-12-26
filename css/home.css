@@ -80,3 +80,8 @@ footer small{color:#9db8a2;margin-top:12px}
 .price div{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:76px}
 .pills button{min-height:48px;display:flex;align-items:center;justify-content:center}
 .dob select{min-height:50px}
+
+/* Section points: dot directly in front of each line */
+#sections .card ul{list-style:none;margin-left:0;padding-left:0;text-align:left}
+#sections .card ul li{position:relative;padding-left:18px;text-align:left}
+#sections .card ul li::before{content:"•";position:absolute;left:2px;top:0;color:var(--green2);font-weight:700;line-height:inherit}
