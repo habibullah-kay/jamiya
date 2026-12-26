@@ -108,11 +108,11 @@ footer small{color:#c4dcc9;margin-top:12px}
 #conditions,#year,#rules,#contact{scroll-margin-top:116px}
 
 /* Animation: smooth anchor scroll, gentle hover/press, and scroll-reveal —
-   each paragraph box drops in from below (long rise, slight shrink + blur,
-   bottom edge clipped) and settles up under the box above it, merging
+   each paragraph box drops in from below fast, with no blur (long rise,
+   slight shrink, bottom edge clipped) and settles up under the box above it, merging
    into the stack as it lands. */
 html{scroll-behavior:smooth}
-.reveal{opacity:0;transform:translateY(72px) scale(.965);transform-origin:top center;filter:blur(3px);clip-path:inset(0 0 14% 0 round 16px);transition:opacity .85s cubic-bezier(.22,1,.36,1),transform .85s cubic-bezier(.22,1,.36,1),filter .85s ease,clip-path .85s cubic-bezier(.22,1,.36,1);will-change:opacity,transform}
+.reveal{opacity:0;transform:translateY(72px) scale(.965);transform-origin:top center;clip-path:inset(0 0 14% 0 round 16px);transition:opacity .4s cubic-bezier(.22,1,.36,1),transform .4s cubic-bezier(.22,1,.36,1),clip-path .4s cubic-bezier(.22,1,.36,1);will-change:opacity,transform}
 .reveal-sm{transform:translateY(38px) scale(.97);clip-path:inset(0 0 10% 0 round 12px)}
 .reveal.in{opacity:1;transform:none;filter:none;clip-path:inset(0 0 0 0 round 16px)}
 .reveal-sm.in{clip-path:inset(0 0 0 0 round 12px)}
@@ -120,7 +120,7 @@ html{scroll-behavior:smooth}
 .menu a:hover,.menu a:active{color:var(--green2)}
 .btn,.guardian,.pills button,.tabs-row button{transition:transform .15s ease,box-shadow .2s ease,background .2s ease}
 .btn:active,.guardian:active,.pills button:active,.tabs-row button:active{transform:scale(.97)}
-#sections .card,.month,.mini{transition:opacity .85s cubic-bezier(.22,1,.36,1),transform .85s cubic-bezier(.22,1,.36,1),filter .85s ease,clip-path .85s cubic-bezier(.22,1,.36,1),box-shadow .2s ease}
+#sections .card,.month,.mini{transition:opacity .4s cubic-bezier(.22,1,.36,1),transform .4s cubic-bezier(.22,1,.36,1),clip-path .4s cubic-bezier(.22,1,.36,1),box-shadow .2s ease}
 @media(hover:hover){#sections .card:hover,.month:hover,.mini:hover{transform:translateY(-3px);box-shadow:0 6px 16px rgba(20,40,25,.10)}}
 .adm-side{animation:admPulse 2.6s ease-in-out infinite}
 @keyframes admPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.07)}}

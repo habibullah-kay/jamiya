@@ -12,7 +12,7 @@
   document.querySelectorAll('#sections .card,.month,.mini,.price div,.green-box')
     .forEach(function (el, i) {
       el.classList.add('reveal', 'reveal-sm');
-      el.style.transitionDelay = ((i % 3) * 90) + 'ms';
+      el.style.transitionDelay = ((i % 3) * 40) + 'ms';
       items.push(el);
     });
   if (reduced || !('IntersectionObserver' in window)) {
