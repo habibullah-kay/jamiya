@@ -1,13 +1,13 @@
 *{margin:0;box-sizing:border-box}
 :root{--green:#14532d;--green2:#1b6b45;--gold:#d9b45b;--ink:#111111;--muted:#333333;--line:#d7e8dc;--soft:#f4faf6}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{font-family:'Baloo Da 2',system-ui,sans-serif;font-size:16.5px;font-weight:400;background:#fff;color:var(--ink);line-height:1.4;letter-spacing:0;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+body{font-family:'Tiro Bangla',system-ui,sans-serif;font-size:16.5px;font-weight:400;background:#fff;color:var(--ink);line-height:1.4;letter-spacing:0;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
 h1,h2,h3{line-height:1.45;font-weight:400}
 b,strong{font-weight:600}
 a{color:var(--green2);text-decoration:none}
 .wrap{max-width:760px;margin:0 auto;padding:0 20px}
 header{text-align:center;padding:34px 20px 8px}
-h1{font-family:'Baloo Da 2',system-ui,sans-serif;font-size:clamp(30px,6.5vw,42px);color:var(--green)}
+h1{font-family:'Tiro Bangla',system-ui,sans-serif;font-size:clamp(30px,6.5vw,42px);color:var(--green)}
 .addr{color:var(--muted)}
 .demo{display:inline-block;background:#fff7df;border:1px solid #e8d9a8;color:#7a5c12;border-radius:14px;padding:2px 12px;font-size:12px;font-weight:700;margin-top:8px}
 .hero{margin:20px 0 8px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(160deg,#eef6f0,#fff);padding:34px 16px;text-align:center}
@@ -15,15 +15,15 @@ h1{font-family:'Baloo Da 2',system-ui,sans-serif;font-size:clamp(30px,6.5vw,42px
 .arch svg{width:64px;height:64px;stroke:var(--green2);fill:none;stroke-width:2}
 .cap{color:#111111;font-size:14px;text-align:center}
 .badge{display:block;width:max-content;margin:20px auto 0;background:var(--green);color:#fff;padding:6px 20px;border-radius:20px;font-weight:700}
-.sub{text-align:center;font-family:'Baloo Da 2',system-ui,sans-serif;font-size:21px;color:var(--green);margin-top:12px}
+.sub{text-align:center;font-family:'Tiro Bangla',system-ui,sans-serif;font-size:21px;color:var(--green);margin-top:12px}
 .note{text-align:center;color:var(--muted);font-size:14px}
 .btn{display:inline-block;background:var(--green2);color:#fff;border:0;padding:12px 28px;border-radius:26px;font-weight:700;font-family:inherit;font-size:16px;cursor:pointer}
 .btn.small{padding:7px 16px;font-size:14px}
 .btn.ghost{background:#fff;color:var(--green);border:1px solid var(--line)}
 .btn.danger{background:#b42318}
 .center{text-align:center}
-h2.big{font-family:'Baloo Da 2',system-ui,sans-serif;font-size:24px;color:var(--green);text-align:center;margin:36px 0 8px}
-h3{font-family:'Baloo Da 2',system-ui,sans-serif;font-size:19px;color:var(--green);margin:26px 0 10px;border-bottom:2px solid var(--gold);padding-bottom:6px}
+h2.big{font-family:'Tiro Bangla',system-ui,sans-serif;font-size:24px;color:var(--green);text-align:center;margin:36px 0 8px}
+h3{font-family:'Tiro Bangla',system-ui,sans-serif;font-size:19px;color:var(--green);margin:26px 0 10px;border-bottom:2px solid var(--gold);padding-bottom:6px}
 .card{border:1px solid #e0ece4;border-radius:14px;padding:15px;margin-bottom:10px;background:#fff}
 .card b{color:var(--green)}
 .card ul{margin:6px 0 0 20px;color:#111111;font-size:15px;line-height:1.4}
