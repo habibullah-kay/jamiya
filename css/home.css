@@ -3,7 +3,7 @@ body{background:#fffdf6}
 .wrap{max-width:680px;padding:0 14px}
 .top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fffdf6f2;backdrop-filter:blur(6px);border-bottom:1px solid #e7e2cf;padding:10px 14px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--green);min-width:0}
-.brand b{font-weight:400;font-family:'Tiro Bangla','Noto Serif Bengali',serif;font-size:18.5px;display:block;line-height:1.4}
+.brand b{font-weight:400;font-family:'Noto Sans Bengali',system-ui,sans-serif;font-size:18.5px;display:block;line-height:1.4}
 .brand small{color:var(--muted);font-size:13px;display:block}
 .logo{flex:none;width:44px;height:44px;border:2px solid var(--green2);border-radius:50%;display:grid;place-items:center;background:#fff}
 .logo svg{width:28px;height:28px;stroke:var(--green2);fill:none;stroke-width:2.4;stroke-linejoin:round}
@@ -14,7 +14,7 @@ body{background:#fffdf6}
 .menu a{color:#3d4a3a}
 .welcome{background:#eef6e4;border:1px solid #dcebc9;color:#35502e;text-align:center;border-radius:12px;padding:12px;margin:16px 0;font-size:15px}
 .admission{display:grid;grid-template-columns:118px 1fr;background:#0a3a22;border-radius:16px;overflow:hidden;color:#fff}
-.adm-side{background:#8fce62;color:#123d22;display:grid;place-items:center;text-align:center;font-family:'Tiro Bangla','Noto Serif Bengali',serif;font-weight:400;font-size:25px;line-height:1.5;padding:18px 8px}
+.adm-side{background:#8fce62;color:#123d22;display:grid;place-items:center;text-align:center;font-family:'Noto Sans Bengali',system-ui,sans-serif;font-weight:400;font-size:25px;line-height:1.5;padding:18px 8px}
 .adm-body{padding:18px 16px;text-align:center}
 .adm-body small{color:#cfe8c2}
 .adm-body h1{color:#fff;font-size:clamp(21px,5.5vw,27px);line-height:1.5;margin:4px 0}
@@ -23,7 +23,7 @@ body{background:#fffdf6}
 .btn.light{background:#7fbf4d;color:#fff}
 .btn.outline{background:transparent;color:#fff;border:1.5px solid #9fd08a}
 .demo-line{text-align:center;margin-top:12px}
-.section-title{text-align:center;font-family:'Tiro Bangla','Noto Serif Bengali',serif;color:#5c7a3a;font-size:20.5px;line-height:1.5;margin:26px 0 12px}
+.section-title{text-align:center;font-family:'Noto Sans Bengali',system-ui,sans-serif;color:#5c7a3a;font-size:20.5px;line-height:1.5;margin:26px 0 12px}
 .panel-card{background:#fff;border:1px solid #e9e2cb;border-radius:16px;padding:18px 16px;margin-bottom:16px;box-shadow:0 2px 10px rgba(90,80,40,.05)}
 .panel-card h3{border:0;margin:0 0 12px;font-size:21.5px;line-height:1.5;color:#20301f}
 .panel-card p{font-size:15.5px;line-height:1.6;color:#374237;margin:8px 0}
@@ -40,7 +40,7 @@ body{background:#fffdf6}
 .green-box{background:#eef6e4;border:1px solid #dcebc9;border-radius:12px;padding:14px;color:#35502e;font-size:15.5px;line-height:1.6}
 .year{text-align:center;margin:30px 0 8px}
 .year-kicker{color:#7a8a6a;font-size:14px}
-.year h2{font-family:'Tiro Bangla','Noto Serif Bengali',serif;font-size:32px;line-height:1.45;color:#20301f}
+.year h2{font-family:'Noto Sans Bengali',system-ui,sans-serif;font-size:32px;line-height:1.45;color:#20301f}
 .year-sub{color:var(--muted);font-size:13px;margin:6px 0}
 .tabs-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .tabs-row button{font-family:inherit;font-weight:700;padding:9px 20px;border-radius:22px;border:1.5px solid #d8dfc8;background:#fff;color:#3d4a3a;cursor:pointer}
@@ -51,7 +51,7 @@ body{background:#fffdf6}
 .month span{font-size:13.5px;line-height:1.55;color:var(--muted)}
 .month.hot{background:#7fbf4d;border-style:solid;border-color:#7fbf4d}
 .month.hot b,.month.hot span{color:#fff}
-.rules-title{text-align:center;font-family:'Tiro Bangla','Noto Serif Bengali',serif;font-size:21.5px;color:#35502e;margin:30px 0 14px;line-height:1.65}
+.rules-title{text-align:center;font-family:'Noto Sans Bengali',system-ui,sans-serif;font-size:21.5px;color:#35502e;margin:30px 0 14px;line-height:1.65}
 .mini{border-radius:12px;padding:13px}
 .mini b{display:block;color:#20301f}
 .mini span{font-size:14.5px;line-height:1.6;color:#4a5a48}
@@ -61,7 +61,7 @@ body{background:#fffdf6}
 .panel-card.pink{background:#fdf3f2;border-color:#f0d5d2}
 .price div{background:#eef6e4;border-color:#dcebc9}
 footer{margin-top:34px;background:#0a3a22;color:#e6f2df;text-align:center;padding:30px 16px;display:grid;justify-items:center;gap:6px}
-footer b{font-weight:400;color:#fff;font-family:'Tiro Bangla','Noto Serif Bengali',serif;font-size:24px;line-height:1.5}
+footer b{font-weight:400;color:#fff;font-family:'Noto Sans Bengali',system-ui,sans-serif;font-size:24px;line-height:1.5}
 footer a{color:#cfe8c2;font-weight:700;text-decoration:underline}
 .foot-contact{margin-top:10px;line-height:1.6}
 footer small{color:#9db8a2;margin-top:12px}
