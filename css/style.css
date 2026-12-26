@@ -100,3 +100,28 @@ a:active,button:active{outline:none}
 .photo-box img{width:110px;height:130px;object-fit:cover;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
 .app-photo{width:72px;height:86px;object-fit:cover;border:1px solid var(--line);border-radius:10px;float:right;margin:0 0 8px 10px}
 .addr-title{color:var(--green);font-size:17px;margin:18px 0 2px}
+
+/* Admission form controls: one size, alignment and colour */
+#form label{display:block;text-align:left;margin:14px 0 6px;line-height:1.4}
+#form input:not([type="checkbox"]),#form select,#form textarea{
+  display:block;width:100%;height:52px;min-height:52px;max-height:52px;
+  margin:0;padding:0 14px;border:1.5px solid #cfe3d6;border-radius:12px;
+  background:#fff;color:#111;font-family:inherit;font-size:16px;line-height:52px;
+  text-align:left;vertical-align:middle;box-shadow:none;outline:none;
+  -webkit-appearance:none;appearance:none}
+#form textarea{height:auto;min-height:84px;max-height:none;padding:12px 14px;line-height:1.4}
+#form select{
+  padding-right:42px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231b6b45' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;background-size:16px 16px}
+#form input[type="date"]{position:relative}
+#form input[type="date"]::-webkit-calendar-picker-indicator{opacity:.65;cursor:pointer}
+#form input[type="file"]{padding:7px 10px;line-height:36px;cursor:pointer}
+#form input[type="file"]::file-selector-button{
+  height:36px;margin-right:10px;padding:0 14px;border:0;border-radius:9px;
+  background:#1b6b45;color:#fff;font-family:inherit;font-size:15px;line-height:36px;cursor:pointer}
+#form input:not([type="checkbox"]):focus,#form select:focus,#form textarea:focus{
+  border-color:#1b6b45;box-shadow:0 0 0 3px rgba(27,107,69,.15)}
+#form input:disabled,#form select:disabled{
+  background-color:#eef5f0;color:#111;opacity:1;-webkit-text-fill-color:#111;cursor:not-allowed}
+#form .check.same-addr,#form .pledge .check{margin-top:14px}
