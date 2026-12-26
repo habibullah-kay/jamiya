@@ -9,7 +9,7 @@ body{background:#fffdf6}
 .logo svg{width:28px;height:28px;stroke:var(--green2);fill:none;stroke-width:2.4;stroke-linejoin:round}
 .logo.big{width:74px;height:74px;border-color:#9fd08a}
 .logo.big svg{width:46px;height:46px;stroke:#cfe8c2}
-.guardian{flex:none;background:#7fbf4d;color:#fff;font-weight:700;border-radius:22px;padding:9px 18px;font-size:14px}
+.guardian{flex:none;background:#7fbf4d;color:#111111;font-weight:700;border-radius:22px;padding:9px 18px;font-size:14px}
 .menu{display:flex;justify-content:space-around;gap:6px;background:#fff;border-bottom:1px solid #eee6cf;padding:10px 8px;font-weight:600;font-size:15px}
 .menu a{color:#111111}
 .welcome{background:#eef6e4;border:1px solid #dcebc9;color:#111111;text-align:center;border-radius:12px;padding:12px;margin:16px 0;font-size:15px}
@@ -20,7 +20,7 @@ body{background:#fffdf6}
 .adm-body h1{color:#fff;font-size:clamp(21px,5.5vw,27px);line-height:1.5;margin:4px 0}
 .adm-body p{color:#e6f2df;font-size:15px;line-height:1.4;margin-bottom:12px}
 .adm-body .btn{display:block;width:100%;margin-top:9px;padding:11px}
-.btn.light{background:#7fbf4d;color:#fff}
+.btn.light{background:#7fbf4d;color:#111111}
 .btn.outline{background:transparent;color:#fff;border:1.5px solid #9fd08a}
 .demo-line{text-align:center;margin-top:12px}
 .section-title{text-align:center;font-family:'Tiro Bangla',system-ui,sans-serif;color:#111111;font-size:20.5px;line-height:1.5;margin:26px 0 12px}
@@ -50,7 +50,7 @@ body{background:#fffdf6}
 .month b{display:block;color:#111111}
 .month span{font-size:13.5px;line-height:1.4;color:var(--muted)}
 .month.hot{background:#7fbf4d;border-style:solid;border-color:#7fbf4d}
-.month.hot b,.month.hot span{color:#fff}
+.month.hot b,.month.hot span{color:#111111}
 .rules-title{text-align:center;font-family:'Tiro Bangla',system-ui,sans-serif;font-size:21.5px;color:#111111;margin:30px 0 14px;line-height:1.65}
 .mini{border-radius:12px;padding:13px}
 .mini b{display:block;color:#111111}
