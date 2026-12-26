@@ -22,10 +22,10 @@
     entries.forEach(function (e) {
       if (e.isIntersecting) {
         e.target.classList.add('in');
-      } else if (e.boundingClientRect.top > window.innerHeight) {
-        // Box is back below the screen (scrolled up): reset it so the
-        // light fade plays again next time it is scrolled into view.
-        // Boxes already passed above the screen stay settled.
+      } else {
+        // Box has left the screen (either direction): reset it so the
+        // light fade plays again every time it is scrolled into view,
+        // scrolling down or back up.
         e.target.classList.remove('in');
       }
     });
