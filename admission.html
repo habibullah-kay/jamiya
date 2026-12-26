@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-addressboxes"></head>
+<link rel="stylesheet" href="css/style.css?v=20261227-dropdown"></head>
 <body>
 <header><h1>ভর্তি ফরম</h1><div class="addr">জামিয়া কুরআনিয়া ইমদাদিয়া · আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</div>
 <span class="demo">ডেমো সংস্করণ</span></header>
@@ -41,20 +41,20 @@
   <h3 class="form-sec">ঠিকানা</h3>
   <h4 class="addr-title">বর্তমান ঠিকানা</h4>
   <label>গ্রাম *</label><input name="presentVillage" id="presentVillage" required>
-  <label>পোস্ট অফিস</label><input name="presentPost" id="presentPost">
-  <label>থানা / উপজেলা *</label><input name="presentThana" id="presentThana" required>
-  <label>জেলা *</label><input name="presentDistrict" id="presentDistrict" required>
-  <label>বিভাগ *</label><select name="presentDivision" id="presentDivision" required><option value="">বিভাগ বেছে নিন</option><option>ঢাকা</option><option>চট্টগ্রাম</option><option>খুলনা</option><option>রাজশাহী</option><option>বরিশাল</option><option>সিলেট</option><option>রংপুর</option><option>ময়মনসিংহ</option></select>
+  <label>বিভাগ *</label><select name="presentDivision" id="presentDivision" required></select>
+  <label>জেলা *</label><select name="presentDistrict" id="presentDistrict" required></select>
+  <label>থানা / উপজেলা *</label><select name="presentThana" id="presentThana" required></select>
+  <label>পোস্ট অফিস</label><select name="presentPost" id="presentPost"></select>
   <label class="check same-addr" for="sameAddress">
     <input id="sameAddress" type="checkbox">
     <span>বর্তমান ও স্থায়ী ঠিকানা একই</span>
   </label>
   <h4 class="addr-title">স্থায়ী ঠিকানা</h4>
   <label>গ্রাম *</label><input name="permanentVillage" id="permanentVillage" required>
-  <label>পোস্ট অফিস</label><input name="permanentPost" id="permanentPost">
-  <label>থানা / উপজেলা *</label><input name="permanentThana" id="permanentThana" required>
-  <label>জেলা *</label><input name="permanentDistrict" id="permanentDistrict" required>
-  <label>বিভাগ *</label><select name="permanentDivision" id="permanentDivision" required><option value="">বিভাগ বেছে নিন</option><option>ঢাকা</option><option>চট্টগ্রাম</option><option>খুলনা</option><option>রাজশাহী</option><option>বরিশাল</option><option>সিলেট</option><option>রংপুর</option><option>ময়মনসিংহ</option></select>
+  <label>বিভাগ *</label><select name="permanentDivision" id="permanentDivision" required></select>
+  <label>জেলা *</label><select name="permanentDistrict" id="permanentDistrict" required></select>
+  <label>থানা / উপজেলা *</label><select name="permanentThana" id="permanentThana" required></select>
+  <label>পোস্ট অফিস</label><select name="permanentPost" id="permanentPost"></select>
 
   <h3 class="form-sec">আগের পড়াশোনা</h3>
   <label>আগে কোন মাদ্রাসা / প্রতিষ্ঠানে পড়েছে</label><input name="prev">
@@ -75,6 +75,7 @@
 </main>
 <footer><b>জামিয়া কুরআনিয়া ইমদাদিয়া</b><br>দফতর: ০১৩৪২৭৩৯৭৩৫</footer>
 <script src="js/store.js"></script>
+<script src="js/bd-address.js?v=20261227-dropdown"></script>
 <script>
 const db = loadDB();
 document.getElementById('className').innerHTML =
@@ -91,21 +92,79 @@ function syncSubmit() {
 pledgeCheck.addEventListener('change', syncSubmit);
 syncSubmit();
 const sameAddress = document.getElementById('sameAddress');
-const addrParts = ['Village', 'Post', 'Thana', 'District', 'Division'];
-const presentParts = addrParts.map(k => document.getElementById('present' + k));
-const permanentParts = addrParts.map(k => document.getElementById('permanent' + k));
+const addrParts = ['Village', 'Division', 'District', 'Thana', 'Post'];
+const addrEls = {};
+for (const prefix of ['present', 'permanent'])
+  for (const k of addrParts) addrEls[prefix + k] = document.getElementById(prefix + k);
+function setOptions(sel, placeholder, items) {
+  const keep = sel.value;
+  sel.innerHTML = `<option value="">${placeholder}</option>` + items.map(([value, label, id, en]) =>
+    `<option value="${esc(value)}" data-id="${esc(id || '')}" data-en="${esc(en || '')}">${esc(label)}</option>`).join('');
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+}
+function selectedData(sel) {
+  const o = sel.options[sel.selectedIndex];
+  return o ? { id: o.dataset.id || '', en: o.dataset.en || '' } : { id: '', en: '' };
+}
+function fillDistricts(prefix) {
+  const divId = selectedData(addrEls[prefix + 'Division']).id;
+  setOptions(addrEls[prefix + 'District'],
+    divId ? 'জেলা বেছে নিন' : 'আগে বিভাগ বেছে নিন',
+    divId ? BD_DISTRICTS.filter(d => d[1] === divId).map(d => [d[2], d[2], d[0]]) : []);
+}
+function fillThanas(prefix) {
+  const distId = selectedData(addrEls[prefix + 'District']).id;
+  setOptions(addrEls[prefix + 'Thana'],
+    distId ? 'থানা / উপজেলা বেছে নিন' : 'আগে জেলা বেছে নিন',
+    distId ? BD_UPAZILAS.filter(u => u[0] === distId).map(u => [u[1], u[1], '', u[2]]) : []);
+}
+function fillPosts(prefix) {
+  const distId = selectedData(addrEls[prefix + 'District']).id;
+  const posts = distId ? BD_POSTS.filter(x => x[0] === distId) : [];
+  setOptions(addrEls[prefix + 'Post'],
+    distId ? 'পোস্ট অফিস বেছে নিন' : 'আগে জেলা বেছে নিন',
+    posts.map(x => [`${x[2]} - ${x[3]}`, `${x[2]} - ${x[3]}`]));
+}
+function fillAddress(prefix) {
+  setOptions(addrEls[prefix + 'Division'], 'বিভাগ বেছে নিন',
+    BD_DIVISIONS.map(d => [d[1], d[1], d[0]]));
+  fillDistricts(prefix); fillThanas(prefix); fillPosts(prefix);
+}
 function syncAddress() {
-  presentParts.forEach((el, i) => {
-    if (sameAddress.checked) permanentParts[i].value = el.value;
-    permanentParts[i].disabled = sameAddress.checked;
+  if (sameAddress.checked) {
+    addrEls.permanentVillage.value = addrEls.presentVillage.value;
+    addrEls.permanentDivision.value = addrEls.presentDivision.value;
+    fillDistricts('permanent');
+    addrEls.permanentDistrict.value = addrEls.presentDistrict.value;
+    fillThanas('permanent');
+    addrEls.permanentThana.value = addrEls.presentThana.value;
+    fillPosts('permanent');
+    addrEls.permanentPost.value = addrEls.presentPost.value;
+  }
+  for (const k of addrParts) addrEls['permanent' + k].disabled = sameAddress.checked;
+}
+for (const prefix of ['present', 'permanent']) {
+  fillAddress(prefix);
+  addrEls[prefix + 'Division'].addEventListener('change', () => {
+    addrEls[prefix + 'District'].value = ''; addrEls[prefix + 'Thana'].value = '';
+    addrEls[prefix + 'Post'].value = '';
+    fillDistricts(prefix); fillThanas(prefix); fillPosts(prefix); syncAddress();
   });
+  addrEls[prefix + 'District'].addEventListener('change', () => {
+    addrEls[prefix + 'Thana'].value = ''; addrEls[prefix + 'Post'].value = '';
+    fillThanas(prefix); fillPosts(prefix); syncAddress();
+  });
+  addrEls[prefix + 'Thana'].addEventListener('change', () => {
+    addrEls[prefix + 'Post'].value = ''; fillPosts(prefix); syncAddress();
+  });
+  addrEls[prefix + 'Village'].addEventListener('input', syncAddress);
+  addrEls[prefix + 'Post'].addEventListener('change', syncAddress);
 }
 sameAddress.addEventListener('change', syncAddress);
-presentParts.forEach(el => el.addEventListener('input', syncAddress));
-presentParts.forEach(el => el.addEventListener('change', syncAddress));
 function composeAddress(app, prefix) {
   const labels = { Village: 'গ্রাম', Post: 'পোস্ট অফিস', Thana: 'থানা/উপজেলা', District: 'জেলা', Division: 'বিভাগ' };
-  return addrParts.filter(k => app[prefix + k])
+  return ['Village', 'Post', 'Thana', 'District', 'Division']
+    .filter(k => app[prefix + k])
     .map(k => labels[k] + ': ' + app[prefix + k]).join(', ');
 }
 let photoData = '';
