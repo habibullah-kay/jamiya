@@ -100,3 +100,9 @@ footer small{color:#c4dcc9;margin-top:12px}
 .top{position:static}
 .menu{position:sticky;top:0;z-index:6;box-shadow:0 2px 8px rgba(20,40,25,.08)}
 #conditions,#year,#rules,#contact{scroll-margin-top:56px}
+
+/* Name bar + menu both locked at top while scrolling */
+.sticky-head{position:sticky;top:0;z-index:7;box-shadow:0 2px 8px rgba(20,40,25,.08)}
+.sticky-head .top{position:static}
+.sticky-head .menu{position:static;box-shadow:none}
+#conditions,#year,#rules,#contact{scroll-margin-top:116px}
