@@ -140,5 +140,57 @@ html.fast-scroll .reveal{opacity:1;transform:none;transition:none!important;tran
 .intro-addr{color:var(--muted);font-size:15.5px;line-height:1.4;margin:0}
 .intro-welcome{background:#eef6e4;border:1px solid #dcebc9;color:#111111;border-radius:12px;padding:12px;margin:16px 0 10px;font-size:15.5px;line-height:1.4}
 .intro-text{color:#111111;font-size:15.5px;line-height:1.4;margin:0 0 14px}
-.intro-photo{border:2px dashed #6f9a45;border-radius:16px;background:#f7fbf1;min-height:150px;display:grid;place-items:center;padding:18px;margin-bottom:16px}
-.intro-photo span{color:var(--muted);font-size:14.5px;line-height:1.4}
+
+/* Entrance intro (own code): before entering the site, three arched
+   double-doors open one after another, then the overlay fades away.
+   Pure CSS animation (runs even if JS fails); js/anim.js removes the
+   overlay at the end and lets a tap skip it. */
+.door-intro{position:fixed;inset:0;z-index:50;background:#06281a;overflow:hidden;
+  perspective:1100px;animation:door-intro-out .45s ease 2.45s forwards}
+.door-glow{position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 42%,rgba(255,244,200,.55),rgba(255,244,200,0) 70%);
+  opacity:0;animation:door-glow-in 1.2s ease 1.55s forwards}
+.door-layer{position:absolute;display:flex;transform-style:preserve-3d}
+.door-1{inset:4.5% 5%;z-index:3}
+.door-2{inset:8.5% 11%;z-index:2}
+.door-3{inset:12.5% 17%;z-index:1}
+.door-panel{flex:1;position:relative;backface-visibility:hidden;
+  border:2px solid rgba(212,175,55,.75);
+  background:
+    repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 2px,transparent 2px 46px),
+    linear-gradient(180deg,#14532d,#0a3a22 55%,#072a18);
+  box-shadow:inset 0 0 0 6px rgba(212,175,55,.18),inset 0 0 34px rgba(0,0,0,.45)}
+.door-panel::before{content:"";position:absolute;inset:9% 12%;border:1.5px solid rgba(212,175,55,.55);
+  border-radius:999px 999px 10px 10px}
+.door-panel::after{content:"";position:absolute;top:52%;width:13px;height:13px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#ffe9a8,#c9a227 70%);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.door-panel.left{border-radius:999px 0 0 0;transform-origin:left center}
+.door-panel.right{border-radius:0 999px 0 0;transform-origin:right center}
+.door-panel.left::after{right:12px}
+.door-panel.right::after{left:12px}
+.door-2 .door-panel{background:
+    repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 2px,transparent 2px 42px),
+    linear-gradient(180deg,#1b6b3a,#0e4d2a 55%,#093a1f)}
+.door-3 .door-panel{background:
+    repeating-linear-gradient(90deg,rgba(0,0,0,.10) 0 2px,transparent 2px 38px),
+    linear-gradient(180deg,#23824a,#125c33 55%,#0b4525)}
+/* One door after another: outer first, then the middle, then the inner. */
+.door-1 .left{animation:door-open-l .75s cubic-bezier(.6,.05,.3,1) .45s forwards}
+.door-1 .right{animation:door-open-r .75s cubic-bezier(.6,.05,.3,1) .45s forwards}
+.door-2 .left{animation:door-open-l .75s cubic-bezier(.6,.05,.3,1) 1.15s forwards}
+.door-2 .right{animation:door-open-r .75s cubic-bezier(.6,.05,.3,1) 1.15s forwards}
+.door-3 .left{animation:door-open-l .75s cubic-bezier(.6,.05,.3,1) 1.85s forwards}
+.door-3 .right{animation:door-open-r .75s cubic-bezier(.6,.05,.3,1) 1.85s forwards}
+@keyframes door-open-l{to{transform:rotateY(-104deg)}}
+@keyframes door-open-r{to{transform:rotateY(104deg)}}
+@keyframes door-glow-in{to{opacity:1}}
+@keyframes door-intro-out{to{opacity:0;visibility:hidden}}
+.door-name{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:6px;text-align:center;padding:20px;pointer-events:none;
+  animation:door-name-out .5s ease .55s forwards}
+.door-logo{width:76px;height:76px;background:rgba(255,255,255,.08);border-color:#d4af37}
+.door-logo svg{width:48px;height:48px;stroke:#ffe9a8}
+.door-name b{font-family:'Tiro Bangla',system-ui,sans-serif;font-weight:400;color:#fff;
+  font-size:clamp(26px,7.5vw,40px);line-height:1.45;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.door-name small{color:#cfe8c2;font-size:15px}
+@keyframes door-name-out{to{opacity:0;transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){.door-intro{display:none}}

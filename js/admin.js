@@ -79,7 +79,6 @@ function render() {
       <label>ফোন</label><input name="phone" value="${esc(s.phone)}">
       <label>ব্যাজ লেখা</label><input name="badge" value="${esc(s.badge)}">
       <label>ভর্তি নোটিশ</label><textarea name="notice">${esc(s.notice)}</textarea>
-      <label>ছবির ক্যাপশন</label><input name="heroCaption" value="${esc(s.heroCaption)}">
       <p class="row"><button class="btn small">সেভ করুন</button></p>
     </form>
     <h3>হোম পেজের লেখা (উদাহরণ সাজ)</h3>
@@ -126,7 +125,7 @@ function render() {
   document.getElementById('setForm').addEventListener('submit', e => {
     e.preventDefault();
     const f = new FormData(e.target);
-    for (const k of ['name', 'address', 'phone', 'badge', 'notice', 'heroCaption'])
+    for (const k of ['name', 'address', 'phone', 'badge', 'notice'])
       db.settings[k] = String(f.get(k) || '').trim();
     save(); toast('সেভ হয়েছে ✔');
   });

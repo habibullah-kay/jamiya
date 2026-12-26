@@ -1,3 +1,26 @@
+// Entrance intro (own code): three doors open one after another (CSS in
+// css/home.css). Here we only lock scrolling while the doors open, let a
+// tap skip straight in, and remove the overlay once it has faded out.
+(function () {
+  var intro = document.getElementById('doorIntro');
+  if (!intro) return;
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) { intro.remove(); return; }
+  var root = document.documentElement;
+  var prevOverflow = root.style.overflow;
+  root.style.overflow = 'hidden';
+  var done = false;
+  function finish() {
+    if (done) return;
+    done = true;
+    root.style.overflow = prevOverflow;
+    intro.remove();
+  }
+  intro.addEventListener('click', finish);
+  // CSS: last door finishes ~2.6s, overlay fade ends ~2.9s.
+  setTimeout(finish, 2950);
+})();
+
 // Scroll-reveal animation (own code): very light — each box fades in with
 // a tiny rise, noticeable only if you look for it; scrolling stays fast.
 (function () {

@@ -3,7 +3,7 @@ const s = db.settings;
 const c = db.content;
 document.title = s.name;
 for (const [id, v] of [['mName', s.name], ['fName', s.name], ['fName2', s.name],
-  ['iName', s.name], ['iAddr', s.address], ['iCaption', s.heroCaption],
+  ['iName', s.name], ['iAddr', s.address],
   ['mAddr', s.address], ['fAddr', s.address], ['mBadge', s.badge], ['fPhone', s.phone],
   ['cWelcome', c.welcome], ['cIntro', c.intro], ['cAdmKicker', c.admKicker], ['cAdmTitle', c.admTitle],
   ['cAdmText', c.admText], ['cItems', c.items], ['cBreak', c.breakText],
