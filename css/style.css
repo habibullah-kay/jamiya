@@ -99,3 +99,4 @@ a:active,button:active{outline:none}
 .photo-box{display:flex;gap:12px;align-items:flex-start;margin-top:10px}
 .photo-box img{width:110px;height:130px;object-fit:cover;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
 .app-photo{width:72px;height:86px;object-fit:cover;border:1px solid var(--line);border-radius:10px;float:right;margin:0 0 8px 10px}
+.addr-title{color:var(--green);font-size:17px;margin:18px 0 2px}

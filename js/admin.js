@@ -280,6 +280,11 @@ function approve(id) {
     fatherPhone: a.fatherPhone || '', mother: a.mother || '', motherPhone: a.motherPhone || '',
     phone: a.phone, address: a.presentAddress || a.address || '',
     presentAddress: a.presentAddress || a.address || '', permanentAddress: a.permanentAddress || '',
+    presentVillage: a.presentVillage || '', presentPost: a.presentPost || '',
+    presentThana: a.presentThana || '', presentDistrict: a.presentDistrict || '',
+    presentDivision: a.presentDivision || '', permanentVillage: a.permanentVillage || '',
+    permanentPost: a.permanentPost || '', permanentThana: a.permanentThana || '',
+    permanentDistrict: a.permanentDistrict || '', permanentDivision: a.permanentDivision || '',
     dob: a.dob, birthReg: a.birthReg || '', blood: a.blood || '', photo: a.photo || '',
     prev: a.prev || '', prevClass: a.prevClass || '',
     status: 'ভর্তি সম্পন্ন', note: '', update: '' };

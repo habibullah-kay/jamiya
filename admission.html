@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-formphoto"></head>
+<link rel="stylesheet" href="css/style.css?v=20261227-addressboxes"></head>
 <body>
 <header><h1>ভর্তি ফরম</h1><div class="addr">জামিয়া কুরআনিয়া ইমদাদিয়া · আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</div>
 <span class="demo">ডেমো সংস্করণ</span></header>
@@ -39,14 +39,22 @@
   <label>যোগাযোগের মোবাইল নম্বর *</label><input name="phone" required inputmode="tel">
 
   <h3 class="form-sec">ঠিকানা</h3>
-  <label>বর্তমান ঠিকানা *</label>
-  <textarea name="presentAddress" id="presentAddress" required placeholder="বাসা/গ্রাম, ডাকঘর, উপজেলা, জেলা"></textarea>
+  <h4 class="addr-title">বর্তমান ঠিকানা</h4>
+  <label>গ্রাম *</label><input name="presentVillage" id="presentVillage" required>
+  <label>পোস্ট অফিস</label><input name="presentPost" id="presentPost">
+  <label>থানা / উপজেলা *</label><input name="presentThana" id="presentThana" required>
+  <label>জেলা *</label><input name="presentDistrict" id="presentDistrict" required>
+  <label>বিভাগ *</label><select name="presentDivision" id="presentDivision" required><option value="">বিভাগ বেছে নিন</option><option>ঢাকা</option><option>চট্টগ্রাম</option><option>খুলনা</option><option>রাজশাহী</option><option>বরিশাল</option><option>সিলেট</option><option>রংপুর</option><option>ময়মনসিংহ</option></select>
   <label class="check same-addr" for="sameAddress">
     <input id="sameAddress" type="checkbox">
     <span>স্থায়ী ঠিকানা বর্তমান ঠিকানার মতোই</span>
   </label>
-  <label>স্থায়ী ঠিকানা *</label>
-  <textarea name="permanentAddress" id="permanentAddress" required placeholder="গ্রাম, ডাকঘর, উপজেলা, জেলা"></textarea>
+  <h4 class="addr-title">স্থায়ী ঠিকানা</h4>
+  <label>গ্রাম *</label><input name="permanentVillage" id="permanentVillage" required>
+  <label>পোস্ট অফিস</label><input name="permanentPost" id="permanentPost">
+  <label>থানা / উপজেলা *</label><input name="permanentThana" id="permanentThana" required>
+  <label>জেলা *</label><input name="permanentDistrict" id="permanentDistrict" required>
+  <label>বিভাগ *</label><select name="permanentDivision" id="permanentDivision" required><option value="">বিভাগ বেছে নিন</option><option>ঢাকা</option><option>চট্টগ্রাম</option><option>খুলনা</option><option>রাজশাহী</option><option>বরিশাল</option><option>সিলেট</option><option>রংপুর</option><option>ময়মনসিংহ</option></select>
 
   <h3 class="form-sec">আগের পড়াশোনা</h3>
   <label>আগে কোন মাদ্রাসা / প্রতিষ্ঠানে পড়েছে</label><input name="prev">
@@ -83,14 +91,23 @@ function syncSubmit() {
 pledgeCheck.addEventListener('change', syncSubmit);
 syncSubmit();
 const sameAddress = document.getElementById('sameAddress');
-const presentAddress = document.getElementById('presentAddress');
-const permanentAddress = document.getElementById('permanentAddress');
+const addrParts = ['Village', 'Post', 'Thana', 'District', 'Division'];
+const presentParts = addrParts.map(k => document.getElementById('present' + k));
+const permanentParts = addrParts.map(k => document.getElementById('permanent' + k));
 function syncAddress() {
-  if (sameAddress.checked) permanentAddress.value = presentAddress.value;
-  permanentAddress.disabled = sameAddress.checked;
+  presentParts.forEach((el, i) => {
+    if (sameAddress.checked) permanentParts[i].value = el.value;
+    permanentParts[i].disabled = sameAddress.checked;
+  });
 }
 sameAddress.addEventListener('change', syncAddress);
-presentAddress.addEventListener('input', syncAddress);
+presentParts.forEach(el => el.addEventListener('input', syncAddress));
+presentParts.forEach(el => el.addEventListener('change', syncAddress));
+function composeAddress(app, prefix) {
+  const labels = { Village: 'গ্রাম', Post: 'পোস্ট অফিস', Thana: 'থানা/উপজেলা', District: 'জেলা', Division: 'বিভাগ' };
+  return addrParts.filter(k => app[prefix + k])
+    .map(k => labels[k] + ': ' + app[prefix + k]).join(', ');
+}
 let photoData = '';
 const photoInput = document.getElementById('photoInput');
 const photoBox = document.getElementById('photoBox');
@@ -129,9 +146,13 @@ document.getElementById('form').addEventListener('submit', e => {
   const f = new FormData(e.target);
   const app = { id: uid('a'), status: 'নতুন আবেদন', createdAt: new Date().toISOString() };
   for (const k of ['name','nameEn','dob','birthReg','blood','className','father','fatherPhone',
-    'mother','motherPhone','guardian','relation','phone','presentAddress','permanentAddress',
+    'mother','motherPhone','guardian','relation','phone',
+    'presentVillage','presentPost','presentThana','presentDistrict','presentDivision',
+    'permanentVillage','permanentPost','permanentThana','permanentDistrict','permanentDivision',
     'prev','prevClass']) app[k] = String(f.get(k) || '').trim();
-  if (sameAddress.checked) app.permanentAddress = app.presentAddress;
+  if (sameAddress.checked) for (const k of addrParts) app['permanent' + k] = app['present' + k];
+  app.presentAddress = composeAddress(app, 'present');
+  app.permanentAddress = composeAddress(app, 'permanent');
   if (!app.guardian) app.guardian = app.father;
   app.address = app.presentAddress;
   app.photo = photoData;
