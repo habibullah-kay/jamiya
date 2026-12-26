@@ -81,7 +81,10 @@ footer small{color:#9db8a2;margin-top:12px}
 .pills button{min-height:48px;display:flex;align-items:center;justify-content:center}
 .dob select{min-height:50px}
 
-/* Section points: dot directly in front of each line */
-#sections .card ul{list-style:none;margin-left:0;padding-left:0;text-align:left}
-#sections .card ul li{position:relative;padding-left:18px;text-align:left}
-#sections .card ul li::before{content:"•";position:absolute;left:2px;top:0;color:var(--green2);font-weight:700;line-height:inherit}
+/* Section points: dot and text flush at the front (left), rows aligned */
+#sections{text-align:left}
+#sections .card{align-items:flex-start;text-align:left}
+#sections .card>b{display:block;width:100%;margin:0;padding:0;text-align:left}
+#sections .card ul{list-style:none;width:100%;margin:6px 0 0;padding:0;text-align:left}
+#sections .card ul li{display:grid;grid-template-columns:14px 1fr;column-gap:4px;margin:0 0 5px;padding:0;text-align:left}
+#sections .card ul li::before{content:"•";color:var(--green2);font-weight:700;line-height:inherit;text-align:left}
