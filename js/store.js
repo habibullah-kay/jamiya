@@ -91,6 +91,14 @@ function loadDB() {
       db.content = Object.assign(defaultContent(), db.content || {});
       db.settings = Object.assign(seedDB().settings, db.settings || {});
       if (!Array.isArray(db.photos)) db.photos = [];
+      // Remove duplicate photos (same image saved twice) so each shows once.
+      const seen = new Set();
+      const before = db.photos.length;
+      db.photos = db.photos.filter(p => {
+        if (!p || !p.src || seen.has(p.src)) return false;
+        seen.add(p.src); return true;
+      });
+      if (db.photos.length !== before) saveDB(db);
       return db;
     }
   } catch (e) { console.warn('DB load failed', e); }

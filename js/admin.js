@@ -24,7 +24,8 @@ const stat = (icon, n, label, tab) =>
   `<button class="stat" onclick="openTab('${tab}')"><span class="ic">${icon}</span><b>${bn(n)}</b><span>${label}</span></button>`;
 const tagClass = st => st === 'নতুন আবেদন' ? 'tag warn' : st === 'বাতিল' ? 'tag off' : 'tag';
 
-function save() { saveDB(db); db = loadDB(); // Shrink an uploaded photo (max 1280px, JPEG) so demo localStorage can hold it.
+function save() { saveDB(db); db = loadDB(); render(); }
+// Shrink an uploaded photo (max 1280px, JPEG) so demo localStorage can hold it.
 function shrinkImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -55,8 +56,6 @@ function delPhoto(id) {
   if (!confirm('ছবিটি মুছে ফেলবেন?')) return;
   db.photos = (db.photos || []).filter(x => x.id !== id); save();
 }
-
-render(); }
 
 function render() {
   const newApps = db.applications.filter(a => a.status === 'নতুন আবেদন');
@@ -213,10 +212,19 @@ function render() {
     const files = [...e.target.files.files].filter(x => x.type.startsWith('image/'));
     if (!files.length) { toast('আগে ছবি বেছে নিন'); return; }
     const caption = String(f.get('caption') || '').trim();
-    const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'যোগ হচ্ছে…';
+    const btn = e.target.querySelector('button');
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = 'যোগ হচ্ছে…';
     try {
+      const have = new Set((db.photos || []).map(p => p.src));
       const added = [];
-      for (const file of files) added.push({ id: uid('ph'), src: await shrinkImage(file), caption });
+      for (const file of files) {
+        const src = await shrinkImage(file);
+        if (have.has(src)) continue; // same photo already added — skip duplicate
+        have.add(src);
+        added.push({ id: uid('ph'), src, caption });
+      }
+      if (!added.length) { render(); toast('এই ছবি আগেই যোগ করা আছে'); return; }
       db.photos = (db.photos || []).concat(added);
       saveDB(db); db = loadDB(); render();
       toast(bn(added.length) + 'টি ছবি যোগ হয়েছে ✔ হোম পেজে দেখাবে');
@@ -231,6 +239,7 @@ function render() {
     const f = new FormData(e.target);
     const url = String(f.get('url') || '').trim();
     if (!/^https?:\/\//.test(url)) { toast('ঠিক ছবির লিংক দিন'); return; }
+    if ((db.photos || []).some(p => p.src === url)) { toast('এই ছবি আগেই যোগ করা আছে'); return; }
     db.photos = (db.photos || []).concat([{ id: uid('ph'), src: url,
       caption: String(f.get('caption') || '').trim() }]);
     save(); toast('ছবি যোগ হয়েছে ✔ হোম পেজে দেখাবে');

@@ -44,7 +44,11 @@ document.getElementById('yearTabs').addEventListener('click', e => {
 });
 
 // Photo gallery: photos added from the admin panel (demo: this browser).
-const photos = (db.photos || []).filter(p => p && /^(data:image\/|https?:\/\/)/.test(p.src || ''));
+const seenSrc = new Set();
+const photos = (db.photos || []).filter(p => {
+  if (!p || !/^(data:image\/|https?:\/\/)/.test(p.src || '') || seenSrc.has(p.src)) return false;
+  seenSrc.add(p.src); return true;
+});
 if (photos.length) {
   document.getElementById('photosSec').classList.remove('hidden');
   document.getElementById('photoGrid').innerHTML = photos.map((p, i) =>
