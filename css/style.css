@@ -76,3 +76,9 @@ input,select,textarea{line-height:1.6}
 
 /* Paragraph line spacing: tighter lines within the same paragraph */
 p{line-height:1.4}
+
+/* No blue tap highlight when pressing buttons/links on phone */
+*{-webkit-tap-highlight-color:transparent}
+a,button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
+a:active,button:active{outline:none}
