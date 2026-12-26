@@ -82,3 +82,12 @@ p{line-height:1.4}
 a,button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
 a:active,button:active{outline:none}
+
+/* Admission pledge: tick required before submit */
+.pledge{margin-top:18px;border:1px solid #cfe3d6;border-radius:14px;background:var(--soft);padding:15px}
+.pledge>b{display:block;color:var(--green);font-size:17px;margin-bottom:6px}
+.pledge p{color:#111111;font-size:15px}
+.pledge .check{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;color:#111111;font-size:15px;font-weight:700;cursor:pointer}
+.pledge .check input[type="checkbox"]{width:22px;height:22px;flex:0 0 22px;margin-top:2px;padding:0;accent-color:var(--green2);cursor:pointer}
+.pledge-hint{margin-top:8px;color:var(--muted);font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
