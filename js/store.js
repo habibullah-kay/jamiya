@@ -71,8 +71,14 @@ function setSession(u) {
 }
 function logout() { localStorage.removeItem(SESSION_KEY); location.href = 'index.html'; }
 // Guard runs before panel content renders.
+// Hidden login paths: admin -> /adminj , teacher -> /shikkhokj
+// (no admin/teacher login option on the home page).
 function guard(role) {
   const s = session();
-  if (!s || s.role !== role) { location.replace('login.html?role=' + role); return null; }
+  if (!s || s.role !== role) {
+    const paths = { admin: 'adminj/', teacher: 'shikkhokj/', student: 'login.html?role=student' };
+    location.replace(paths[role] || 'login.html');
+    return null;
+  }
   return s;
 }
