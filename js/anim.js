@@ -1,18 +1,17 @@
-// Scroll-reveal animation (own code): every paragraph box rises from below
-// and settles in under the box above it, as if merging into the stack.
+// Scroll-reveal animation (own code): very light — each box fades in with
+// a tiny rise, noticeable only if you look for it; scrolling stays fast.
 (function () {
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Main paragraph boxes: the whole box rises a long way up into place.
+  // Main paragraph boxes: tiny rise + fade.
   var mainSel = '.welcome,.admission,.demo-line,.section-title,.panel-card,' +
     '.year,.rules-title,footer,#notices>*';
   var items = Array.prototype.slice.call(document.querySelectorAll(mainSel));
   items.forEach(function (el) { el.classList.add('reveal'); });
-  // Small boxes inside a main box: rise a shorter way, one after another,
-  // so they merge into their parent box instead of appearing all at once.
+  // Small boxes inside a main box: even tinier rise, almost no stagger.
   document.querySelectorAll('#sections .card,.month,.mini,.price div,.green-box')
     .forEach(function (el, i) {
       el.classList.add('reveal', 'reveal-sm');
-      el.style.transitionDelay = ((i % 3) * 40) + 'ms';
+      el.style.transitionDelay = ((i % 3) * 15) + 'ms';
       items.push(el);
     });
   if (reduced || !('IntersectionObserver' in window)) {
@@ -24,12 +23,12 @@
       if (e.isIntersecting) {
         e.target.classList.add('in');
       } else if (e.boundingClientRect.top > window.innerHeight) {
-        // Box is back below the screen (scrolled up): reset it so it
-        // rises and merges again the next time it is scrolled into view.
+        // Box is back below the screen (scrolled up): reset it so the
+        // light fade plays again next time it is scrolled into view.
         // Boxes already passed above the screen stay settled.
         e.target.classList.remove('in');
       }
     });
-  }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+  }, { threshold: 0.02, rootMargin: '0px 0px 4% 0px' });
   items.forEach(function (el) { io.observe(el); });
 })();

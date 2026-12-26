@@ -1,7 +1,7 @@
 /* Home layout: white base, dark/light green like the reference screenshot. */
 body{background:#fffdf6}
 .wrap{max-width:680px;padding:0 14px}
-.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fffdf6f2;backdrop-filter:blur(6px);border-bottom:1px solid #e7e2cf;padding:10px 14px}
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fffdf6;border-bottom:1px solid #e7e2cf;padding:10px 14px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--green);min-width:0}
 .brand b{font-weight:400;font-family:'Tiro Bangla',system-ui,sans-serif;font-size:18.5px;display:block;line-height:1.4}
 .brand small{color:var(--muted);font-size:13px;display:block}
@@ -107,21 +107,17 @@ footer small{color:#c4dcc9;margin-top:12px}
 .sticky-head .menu{position:static;box-shadow:none}
 #conditions,#year,#rules,#contact{scroll-margin-top:116px}
 
-/* Animation: smooth anchor scroll, gentle hover/press, and scroll-reveal —
-   each paragraph box drops in from below fast, with no blur (long rise,
-   slight shrink, bottom edge clipped) and settles up under the box above it, merging
-   into the stack as it lands. */
+/* Animation: very light — noticeable only if you look for it, and cheap
+   enough that scrolling never slows. Small rise + fade only: no scale,
+   no clip-path, no blur, no will-change on many boxes, no endless pulse. */
 html{scroll-behavior:smooth}
-.reveal{opacity:0;transform:translateY(72px) scale(.965);transform-origin:top center;clip-path:inset(0 0 14% 0 round 16px);transition:opacity .4s cubic-bezier(.22,1,.36,1),transform .4s cubic-bezier(.22,1,.36,1),clip-path .4s cubic-bezier(.22,1,.36,1);will-change:opacity,transform}
-.reveal-sm{transform:translateY(38px) scale(.97);clip-path:inset(0 0 10% 0 round 12px)}
-.reveal.in{opacity:1;transform:none;filter:none;clip-path:inset(0 0 0 0 round 16px)}
-.reveal-sm.in{clip-path:inset(0 0 0 0 round 12px)}
-.menu a{transition:color .2s ease}
+.reveal{opacity:.45;transform:translateY(10px);transition:opacity .22s ease-out,transform .22s ease-out}
+.reveal-sm{transform:translateY(6px)}
+.reveal.in{opacity:1;transform:none}
+.menu a{transition:color .15s ease}
 .menu a:hover,.menu a:active{color:var(--green2)}
-.btn,.guardian,.pills button,.tabs-row button{transition:transform .15s ease,box-shadow .2s ease,background .2s ease}
-.btn:active,.guardian:active,.pills button:active,.tabs-row button:active{transform:scale(.97)}
-#sections .card,.month,.mini{transition:opacity .4s cubic-bezier(.22,1,.36,1),transform .4s cubic-bezier(.22,1,.36,1),clip-path .4s cubic-bezier(.22,1,.36,1),box-shadow .2s ease}
-@media(hover:hover){#sections .card:hover,.month:hover,.mini:hover{transform:translateY(-3px);box-shadow:0 6px 16px rgba(20,40,25,.10)}}
-.adm-side{animation:admPulse 2.6s ease-in-out infinite}
-@keyframes admPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.07)}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;filter:none;clip-path:none;transition:none}.adm-side{animation:none}}
+.btn,.guardian,.pills button,.tabs-row button{transition:transform .12s ease,background .15s ease}
+.btn:active,.guardian:active,.pills button:active,.tabs-row button:active{transform:scale(.99)}
+#sections .card,.month,.mini{transition:opacity .22s ease-out,transform .22s ease-out}
+@media(hover:hover){#sections .card:hover,.month:hover,.mini:hover{transform:translateY(-1px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}}
