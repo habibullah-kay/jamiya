@@ -18,6 +18,25 @@
     items.forEach(function (el) { el.classList.add('in'); });
     return;
   }
+  // Fast scroll: suppress the animation entirely while the page is moving
+  // quickly, so boxes do not flicker/fade randomly mid-flick. They appear
+  // settled at once; the light fade returns as soon as scrolling slows.
+  var lastY = window.scrollY, lastT = performance.now(), fastTimer = 0;
+  window.addEventListener('scroll', function () {
+    var now = performance.now(), y = window.scrollY;
+    var dt = now - lastT;
+    if (dt > 0) {
+      var speed = Math.abs(y - lastY) / dt; // px per ms
+      if (speed > 1) { // faster than ~1000px/s: a flick, not reading pace
+        document.documentElement.classList.add('fast-scroll');
+        clearTimeout(fastTimer);
+        fastTimer = setTimeout(function () {
+          document.documentElement.classList.remove('fast-scroll');
+        }, 160);
+      }
+    }
+    lastY = y; lastT = now;
+  }, { passive: true });
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       if (e.isIntersecting) {
@@ -29,6 +48,6 @@
         e.target.classList.remove('in');
       }
     });
-  }, { threshold: 0.02, rootMargin: '0px 0px 4% 0px' });
+  }, { threshold: 0.02, rootMargin: '4% 0px 4% 0px' });
   items.forEach(function (el) { io.observe(el); });
 })();

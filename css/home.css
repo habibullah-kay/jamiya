@@ -114,6 +114,10 @@ html{scroll-behavior:smooth}
 .reveal{opacity:.45;transform:translateY(10px);transition:opacity .22s ease-out,transform .22s ease-out}
 .reveal-sm{transform:translateY(6px)}
 .reveal.in{opacity:1;transform:none}
+/* Fast scroll (class set by js/anim.js): no fade/rise at all mid-flick,
+   every box solid and settled — nothing flickers randomly. The light
+   animation returns by itself once scrolling slows to reading pace. */
+html.fast-scroll .reveal{opacity:1;transform:none;transition:none!important;transition-delay:0s!important}
 .menu a{transition:color .15s ease}
 .menu a:hover,.menu a:active{color:var(--green2)}
 .btn,.guardian,.pills button,.tabs-row button{transition:transform .12s ease,background .15s ease}
