@@ -67,3 +67,16 @@ footer a{color:#cfe8c2;font-weight:700;text-decoration:underline}
 footer small{color:#9db8a2;margin-top:12px}
 @media(max-width:560px){.grid{grid-template-columns:1fr 1fr}.admission{grid-template-columns:104px 1fr}.brand b{font-size:16px}}
 @media(max-width:380px){.months{grid-template-columns:1fr 1fr}.guardian{padding:8px 12px}}
+
+/* Alignment & shape correction */
+.top{align-items:center}
+.menu a{padding:4px 2px;text-align:center}
+.adm-body .btn{min-height:50px;border-radius:26px}
+.panel-card ol{padding-left:24px}
+#sections .card{display:flex;flex-direction:column}
+.months{align-items:stretch}
+.month{display:flex;flex-direction:column;justify-content:flex-start;gap:2px}
+.mini{height:100%}
+.price div{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:76px}
+.pills button{min-height:48px;display:flex;align-items:center;justify-content:center}
+.dob select{min-height:50px}
