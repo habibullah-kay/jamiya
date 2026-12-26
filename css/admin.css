@@ -65,3 +65,10 @@ body.admin-page{background:#f7fbf8;color:#111;font-family:'Tiro Bangla',serif;li
 .admin-page .btn:active{transform:scale(.98)}
 .fee-line{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .fee-line .amt{font-weight:700;color:#14532d;white-space:nowrap}
+
+.photo-admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.photo-admin{margin:0;background:#fff;border:1px solid #dcebe1;border-radius:16px;overflow:hidden;padding-bottom:10px}
+.photo-admin img{width:100%;height:110px;object-fit:cover;display:block}
+.photo-admin figcaption{padding:8px 10px 2px;font-size:14px;color:#222;min-height:20px}
+.photo-admin .row{padding:4px 10px 0;flex-wrap:wrap}
+.admin-page input[type=file]{padding:10px}

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261227-notap">
-<link rel="stylesheet" href="css/home.css?v=20261227-nodoors">
+<link rel="stylesheet" href="css/home.css?v=20261227-photos">
 </head>
 <body>
 <div class="sticky-head">
@@ -31,6 +31,10 @@
     <p class="intro-addr" id="iAddr">আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</p>
     <p class="intro-welcome" id="cWelcome"></p>
     <p class="intro-text" id="cIntro"></p>
+  </section>
+  <section class="photos hidden" id="photosSec">
+    <h2 class="section-title">মাদ্রাসার ছবি</h2>
+    <div class="photo-grid" id="photoGrid"></div>
   </section>
   <section class="admission">
     <div class="adm-side" id="mBadge">আবেদন চলছে</div>
@@ -147,8 +151,11 @@
   <span class="foot-contact">যোগাযোগ<br>দফতর: <a id="fPhone" href="tel:+8801342739735">০১৩৪২৭৩৯৭৩৫</a></span>
   <small>© <span id="fName2">জামিয়া কুরআনিয়া ইমদাদিয়া</span></small>
 </footer>
-<script src="js/store.js?v=20261227-doors"></script>
-<script src="js/public.js?v=20261227-doors"></script>
-<script src="js/anim.js?v=20261227-nodoors"></script>
+<div class="lightbox hidden" id="lightbox" role="dialog" aria-label="বড় ছবি">
+  <figure><img id="lightImg" alt=""><figcaption id="lightCap"></figcaption></figure>
+</div>
+<script src="js/store.js?v=20261227-photos"></script>
+<script src="js/public.js?v=20261227-photos"></script>
+<script src="js/anim.js?v=20261227-photos"></script>
 </body>
 </html>

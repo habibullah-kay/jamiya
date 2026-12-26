@@ -43,6 +43,24 @@ document.getElementById('yearTabs').addEventListener('click', e => {
   document.querySelectorAll('#yearTabs button').forEach(x => x.classList.toggle('on', x === b));
 });
 
+// Photo gallery: photos added from the admin panel (demo: this browser).
+const photos = (db.photos || []).filter(p => p && /^(data:image\/|https?:\/\/)/.test(p.src || ''));
+if (photos.length) {
+  document.getElementById('photosSec').classList.remove('hidden');
+  document.getElementById('photoGrid').innerHTML = photos.map((p, i) =>
+    `<figure class="photo" data-i="${i}"><img src="${esc(p.src)}" alt="${esc(p.caption || 'মাদ্রাসার ছবি')}" loading="lazy">` +
+    (p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : '') + '</figure>').join('');
+  const lb = document.getElementById('lightbox');
+  document.getElementById('photoGrid').addEventListener('click', e => {
+    const f = e.target.closest('.photo'); if (!f) return;
+    const p = photos[Number(f.dataset.i)];
+    document.getElementById('lightImg').src = p.src;
+    document.getElementById('lightCap').textContent = p.caption || '';
+    lb.classList.remove('hidden');
+  });
+  lb.addEventListener('click', () => lb.classList.add('hidden'));
+}
+
 // Age check: day / month / year selects + হাফেজ / গায়রে হাফেজ pills.
 const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 const daySel = document.getElementById('dobDay');

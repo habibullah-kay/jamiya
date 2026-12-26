@@ -38,6 +38,7 @@ function seedDB() {
       { id: 'st1', name: 'নমুনা ছাত্র', className: 'হিফজ বিভাগ', guardian: 'নমুনা অভিভাবক', phone: '', address: '', dob: '', status: 'ভর্তি সম্পন্ন', note: 'নমুনা ডেটা', update: '' }
     ],
     applications: [],
+    photos: [],
     // Home-page example content (screenshot layout, own short wording).
     // Every field is editable from the admin panel.
     content: defaultContent()
@@ -89,6 +90,7 @@ function loadDB() {
       // Migrate older demo data: fill in new home content defaults.
       db.content = Object.assign(defaultContent(), db.content || {});
       db.settings = Object.assign(seedDB().settings, db.settings || {});
+      if (!Array.isArray(db.photos)) db.photos = [];
       return db;
     }
   } catch (e) { console.warn('DB load failed', e); }

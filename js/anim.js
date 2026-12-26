@@ -4,11 +4,11 @@
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Main paragraph boxes: tiny rise + fade.
   var mainSel = '.intro,.welcome,.admission,.demo-line,.section-title,.panel-card,' +
-    '.year,.rules-title,footer,#notices>*';
+    '.year,.rules-title,footer,#notices>*,.photos';
   var items = Array.prototype.slice.call(document.querySelectorAll(mainSel));
   items.forEach(function (el) { el.classList.add('reveal'); });
   // Small boxes inside a main box: even tinier rise, almost no stagger.
-  document.querySelectorAll('#sections .card,.month,.mini,.price div,.green-box')
+  document.querySelectorAll('#sections .card,.month,.mini,.price div,.green-box,.photo')
     .forEach(function (el, i) {
       el.classList.add('reveal', 'reveal-sm');
       el.style.transitionDelay = ((i % 3) * 15) + 'ms';

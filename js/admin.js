@@ -24,7 +24,39 @@ const stat = (icon, n, label, tab) =>
   `<button class="stat" onclick="openTab('${tab}')"><span class="ic">${icon}</span><b>${bn(n)}</b><span>${label}</span></button>`;
 const tagClass = st => st === 'নতুন আবেদন' ? 'tag warn' : st === 'বাতিল' ? 'tag off' : 'tag';
 
-function save() { saveDB(db); db = loadDB(); render(); }
+function save() { saveDB(db); db = loadDB(); // Shrink an uploaded photo (max 1280px, JPEG) so demo localStorage can hold it.
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        resolve(cv.toDataURL('image/jpeg', 0.82));
+      } catch (err) { URL.revokeObjectURL(url); reject(err); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image load failed')); };
+    img.src = url;
+  });
+}
+function editPhotoCap(id) {
+  const p = (db.photos || []).find(x => x.id === id); if (!p) return;
+  const cap = prompt('ছবির নিচের লেখা', p.caption || ''); if (cap === null) return;
+  p.caption = cap.trim(); save(); toast('সেভ হয়েছে ✔');
+}
+function delPhoto(id) {
+  if (!confirm('ছবিটি মুছে ফেলবেন?')) return;
+  db.photos = (db.photos || []).filter(x => x.id !== id); save();
+}
+
+render(); }
 
 function render() {
   const newApps = db.applications.filter(a => a.status === 'নতুন আবেদন');
@@ -103,6 +135,28 @@ function render() {
 
   const s = db.settings;
   document.getElementById('tab-content').innerHTML = `
+    <h3>ছবি যোগ করুন</h3>
+    <form id="photoForm" class="form-card">
+      <label>ফোন/কম্পিউটার থেকে ছবি বেছে নিন (একসাথে অনেকগুলোও হবে)</label>
+      <input type="file" name="files" accept="image/*" multiple>
+      <label>ছবির নিচের লেখা (ইচ্ছা হলে)</label>
+      <input name="caption" placeholder="যেমন: মাদ্রাসা প্রাঙ্গণ">
+      <p class="row"><button class="btn small">ছবি যোগ করুন</button></p>
+      <p class="meta">ছবি ছোট করে সেভ হয়, হোম পেজে “মাদ্রাসার ছবি” অংশে দেখাবে। ডেমো মোডে ছবি এই ব্রাউজারেই থাকে।</p>
+    </form>
+    <form id="photoUrlForm" class="form-card">
+      <label>অথবা ছবির লিংক (URL)</label>
+      <input name="url" type="url" placeholder="https://…" required>
+      <label>ছবির নিচের লেখা (ইচ্ছা হলে)</label>
+      <input name="caption">
+      <p class="row"><button class="btn small">লিংক থেকে ছবি যোগ</button></p>
+    </form>
+    ${db.photos && db.photos.length ? `<div class="photo-admin-grid">${db.photos.map(p => `
+      <figure class="photo-admin"><img src="${esc(p.src)}" alt="${esc(p.caption || '')}">
+        <figcaption>${esc(p.caption || '')}</figcaption>
+        <div class="row"><button class="btn small ghost" onclick="editPhotoCap('${p.id}')">লেখা বদলান</button>
+        <button class="btn small danger" onclick="delPhoto('${p.id}')">মুছুন</button></div></figure>`).join('')}</div>`
+      : '<div class="empty">এখনো কোনো ছবি যোগ করা হয়নি।</div>'}
     <h3>মাদ্রাসার তথ্য</h3>
     <form id="setForm" class="form-card">
       <label>নাম</label><input name="name" value="${esc(s.name)}">
@@ -153,6 +207,34 @@ function render() {
     <form id="noticeForm" class="form-card"><label>নোটিশের শিরোনাম</label><input name="title" required>
       <label>বিবরণ</label><textarea name="body" required></textarea>
       <p class="row"><button class="btn small">নোটিশ যোগ</button></p></form>`;
+  document.getElementById('photoForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const files = [...e.target.files.files].filter(x => x.type.startsWith('image/'));
+    if (!files.length) { toast('আগে ছবি বেছে নিন'); return; }
+    const caption = String(f.get('caption') || '').trim();
+    const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'যোগ হচ্ছে…';
+    try {
+      const added = [];
+      for (const file of files) added.push({ id: uid('ph'), src: await shrinkImage(file), caption });
+      db.photos = (db.photos || []).concat(added);
+      saveDB(db); db = loadDB(); render();
+      toast(bn(added.length) + 'টি ছবি যোগ হয়েছে ✔ হোম পেজে দেখাবে');
+    } catch (err) {
+      console.warn('photo add failed', err);
+      db = loadDB(); render();
+      toast('ছবি সেভ হয়নি — ব্রাউজারে জায়গা কম। ছোট/কম ছবি দিন।');
+    }
+  });
+  document.getElementById('photoUrlForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const url = String(f.get('url') || '').trim();
+    if (!/^https?:\/\//.test(url)) { toast('ঠিক ছবির লিংক দিন'); return; }
+    db.photos = (db.photos || []).concat([{ id: uid('ph'), src: url,
+      caption: String(f.get('caption') || '').trim() }]);
+    save(); toast('ছবি যোগ হয়েছে ✔ হোম পেজে দেখাবে');
+  });
   document.getElementById('setForm').addEventListener('submit', e => {
     e.preventDefault();
     const f = new FormData(e.target);
