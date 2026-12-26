@@ -84,10 +84,14 @@ function render() {
       : '<div class="empty">কোনো আবেদন নেই। ভর্তি ফরম থেকে আবেদন এলে এখানে দেখাবে।</div>');
 
   document.getElementById('tab-apps').innerHTML = '<h3>ভর্তি আবেদন</h3>' + (db.applications.length
-    ? db.applications.map(a => `<div class="card"><b>${esc(a.name)}</b>
+    ? db.applications.map(a => `<div class="card">${a.photo ? `<img class="app-photo" src="${esc(a.photo)}" alt="ছাত্রের ছবি">` : ''}<b>${esc(a.name)}</b>
         <span class="${tagClass(a.status)}">${esc(a.status)}</span>
         <p class="meta">${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p>
-        ${a.address || a.prev ? `<p class="meta">${esc(a.address || '')}${a.prev ? ' · আগে: ' + esc(a.prev) : ''}</p>` : ''}
+        ${a.father || a.mother ? `<p class="meta">বাবা: ${esc(a.father || '')}${a.fatherPhone ? ' (' + esc(a.fatherPhone) + ')' : ''} · মা: ${esc(a.mother || '')}${a.motherPhone ? ' (' + esc(a.motherPhone) + ')' : ''}</p>` : ''}
+        ${a.dob ? `<p class="meta">জন্মতারিখ: ${esc(a.dob)}${a.blood ? ' · রক্তের গ্রুপ: ' + esc(a.blood) : ''}</p>` : ''}
+        ${a.presentAddress || a.address ? `<p class="meta">বর্তমান ঠিকানা: ${esc(a.presentAddress || a.address)}</p>` : ''}
+        ${a.permanentAddress ? `<p class="meta">স্থায়ী ঠিকানা: ${esc(a.permanentAddress)}</p>` : ''}
+        ${a.prev || a.prevClass ? `<p class="meta">আগে: ${esc(a.prev || '')}${a.prevClass ? ' · ' + esc(a.prevClass) : ''}</p>` : ''}
         ${a.status === 'নতুন আবেদন' ? `<div class="row">
           <button class="btn small" onclick="approve('${a.id}')">ভর্তি নিশ্চিত + ছাত্র আইডি খুলুন</button>
           <button class="btn small danger" onclick="rejectApp('${a.id}')">বাতিল</button></div>` : ''}
@@ -271,8 +275,14 @@ function render() {
 
 function approve(id) {
   const a = db.applications.find(x => x.id === id); if (!a) return;
-  const st = { id: uid('st'), name: a.name, className: a.className, guardian: a.guardian,
-    phone: a.phone, address: a.address, dob: a.dob, status: 'ভর্তি সম্পন্ন', note: '', update: '' };
+  const st = { id: uid('st'), name: a.name, nameEn: a.nameEn || '', className: a.className,
+    guardian: a.guardian, relation: a.relation || '', father: a.father || '',
+    fatherPhone: a.fatherPhone || '', mother: a.mother || '', motherPhone: a.motherPhone || '',
+    phone: a.phone, address: a.presentAddress || a.address || '',
+    presentAddress: a.presentAddress || a.address || '', permanentAddress: a.permanentAddress || '',
+    dob: a.dob, birthReg: a.birthReg || '', blood: a.blood || '', photo: a.photo || '',
+    prev: a.prev || '', prevClass: a.prevClass || '',
+    status: 'ভর্তি সম্পন্ন', note: '', update: '' };
   db.students.unshift(st);
   let username = 'student' + (db.users.filter(u => u.role === 'student').length + 1);
   while (db.users.some(u => u.username === username)) username += '1';

@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-notap">
+<link rel="stylesheet" href="css/style.css?v=20261227-formphoto">
 <script src="js/store.js"></script>
 <script>if (!guard('teacher')) document.documentElement.style.display = 'none';</script>
 </head>
@@ -28,9 +28,12 @@ document.getElementById('students').innerHTML = db.students.length
       ${st.update ? `<p>ছাত্রের আপডেট: ${esc(st.update)}</p>` : ''}</div>`).join('')
   : '<p>ছাত্র নেই।</p>';
 document.getElementById('apps').innerHTML = db.applications.length
-  ? db.applications.map(a => `<div class="card"><b>${esc(a.name)}</b>
+  ? db.applications.map(a => `<div class="card">${a.photo ? `<img class="app-photo" src="${esc(a.photo)}" alt="ছাত্রের ছবি">` : ''}<b>${esc(a.name)}</b>
       <span class="tag">${esc(a.status)}</span>
-      <p>${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p></div>`).join('')
+      <p>${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p>
+      ${a.father || a.mother ? `<p>বাবা: ${esc(a.father || '')} · মা: ${esc(a.mother || '')}</p>` : ''}
+      ${a.presentAddress || a.address ? `<p>বর্তমান ঠিকানা: ${esc(a.presentAddress || a.address)}</p>` : ''}
+      ${a.permanentAddress ? `<p>স্থায়ী ঠিকানা: ${esc(a.permanentAddress)}</p>` : ''}</div>`).join('')
   : '<p>আবেদন নেই।</p>';
 </script>
 </body></html>

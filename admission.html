@@ -5,19 +5,52 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-pledge"></head>
+<link rel="stylesheet" href="css/style.css?v=20261227-formphoto"></head>
 <body>
 <header><h1>ভর্তি ফরম</h1><div class="addr">জামিয়া কুরআনিয়া ইমদাদিয়া · আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</div>
 <span class="demo">ডেমো সংস্করণ</span></header>
 <main class="wrap">
 <form id="form">
-  <label>ছাত্রের নাম *</label><input name="name" required>
-  <label>জন্মতারিখ</label><input name="dob" type="date">
-  <label>কোন বিভাগে ভর্তি *</label><select name="className" id="className" required></select>
-  <label>অভিভাবকের নাম *</label><input name="guardian" required>
-  <label>মোবাইল নম্বর *</label><input name="phone" required inputmode="tel">
-  <label>ঠিকানা</label><textarea name="address"></textarea>
-  <label>আগে কোথায় পড়েছে</label><input name="prev">
+  <h3 class="form-sec">ছাত্রের তথ্য</h3>
+  <label>ছাত্রের ছবি</label>
+  <input id="photoInput" type="file" accept="image/*">
+  <div id="photoBox" class="photo-box hidden">
+    <img id="photoPreview" alt="ছাত্রের ছবি">
+    <button class="btn small danger" id="photoRemove" type="button">ছবি বাদ দিন</button>
+  </div>
+  <p class="pledge-hint" id="photoHint">ফোন থেকে ছাত্রের ছবি বেছে দিন। ছবি নিজে থেকে ছোট করে সেভ হবে।</p>
+  <label>ছাত্রের নাম (বাংলায়) *</label><input name="name" required>
+  <label>ছাত্রের নাম (ইংরেজিতে)</label><input name="nameEn">
+  <label>জন্মতারিখ *</label><input name="dob" type="date" required>
+  <label>জন্ম নিবন্ধন নম্বর</label><input name="birthReg" inputmode="numeric">
+  <label>রক্তের গ্রুপ</label><select name="blood">
+    <option value="">জানা নেই</option><option>A+</option><option>A-</option>
+    <option>B+</option><option>B-</option><option>AB+</option><option>AB-</option>
+    <option>O+</option><option>O-</option></select>
+  <label>কোন শ্রেণী / বিভাগে ভর্তি হতে চায় *</label><select name="className" id="className" required></select>
+
+  <h3 class="form-sec">বাবা-মা ও অভিভাবক</h3>
+  <label>বাবার নাম *</label><input name="father" required>
+  <label>বাবার মোবাইল নম্বর</label><input name="fatherPhone" inputmode="tel">
+  <label>মায়ের নাম *</label><input name="mother" required>
+  <label>মায়ের মোবাইল নম্বর</label><input name="motherPhone" inputmode="tel">
+  <label>অভিভাবকের নাম (বাবা-মা ছাড়া অন্য কেউ হলে)</label><input name="guardian">
+  <label>ছাত্রের সঙ্গে অভিভাবকের সম্পর্ক</label><input name="relation">
+  <label>যোগাযোগের মোবাইল নম্বর *</label><input name="phone" required inputmode="tel">
+
+  <h3 class="form-sec">ঠিকানা</h3>
+  <label>বর্তমান ঠিকানা *</label>
+  <textarea name="presentAddress" id="presentAddress" required placeholder="বাসা/গ্রাম, ডাকঘর, উপজেলা, জেলা"></textarea>
+  <label class="check same-addr" for="sameAddress">
+    <input id="sameAddress" type="checkbox">
+    <span>স্থায়ী ঠিকানা বর্তমান ঠিকানার মতোই</span>
+  </label>
+  <label>স্থায়ী ঠিকানা *</label>
+  <textarea name="permanentAddress" id="permanentAddress" required placeholder="গ্রাম, ডাকঘর, উপজেলা, জেলা"></textarea>
+
+  <h3 class="form-sec">আগের পড়াশোনা</h3>
+  <label>আগে কোন মাদ্রাসা / প্রতিষ্ঠানে পড়েছে</label><input name="prev">
+  <label>আগে কোন শ্রেণীতে পড়েছে</label><input name="prevClass">
   <div class="pledge">
     <b>অভিভাবকের অঙ্গীকার</b>
     <p>আমি অঙ্গীকার করছি— উপরে দেওয়া তথ্য সত্য; ছাত্র মাদ্রাসার নিয়ম, পড়াশোনা ও শৃঙ্খলা মেনে চলবে, এতে আমি সহায়তা করব; মাদ্রাসার খরচ সময়মতো পরিশোধ করব এবং ছাত্রের বিষয়ে মাদ্রাসা কর্তৃপক্ষের সিদ্ধান্ত মেনে নেব।</p>
@@ -49,15 +82,69 @@ function syncSubmit() {
 }
 pledgeCheck.addEventListener('change', syncSubmit);
 syncSubmit();
+const sameAddress = document.getElementById('sameAddress');
+const presentAddress = document.getElementById('presentAddress');
+const permanentAddress = document.getElementById('permanentAddress');
+function syncAddress() {
+  if (sameAddress.checked) permanentAddress.value = presentAddress.value;
+  permanentAddress.disabled = sameAddress.checked;
+}
+sameAddress.addEventListener('change', syncAddress);
+presentAddress.addEventListener('input', syncAddress);
+let photoData = '';
+const photoInput = document.getElementById('photoInput');
+const photoBox = document.getElementById('photoBox');
+const photoPreview = document.getElementById('photoPreview');
+const photoHint = document.getElementById('photoHint');
+function clearPhoto() {
+  photoData = ''; photoInput.value = '';
+  photoPreview.removeAttribute('src'); photoBox.classList.add('hidden');
+  photoHint.textContent = 'ফোন থেকে ছাত্রের ছবি বেছে দিন। ছবি নিজে থেকে ছোট করে সেভ হবে।';
+}
+document.getElementById('photoRemove').addEventListener('click', clearPhoto);
+photoInput.addEventListener('change', () => {
+  const file = photoInput.files && photoInput.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { clearPhoto(); photoHint.textContent = 'শুধু ছবি দেওয়া যাবে।'; return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 600 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    photoData = canvas.toDataURL('image/jpeg', 0.82);
+    photoPreview.src = photoData;
+    photoBox.classList.remove('hidden');
+    photoHint.textContent = 'ছবি যোগ হয়েছে ✔';
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => { clearPhoto(); photoHint.textContent = 'ছবিটা পড়া যায়নি, অন্য ছবি দিন।'; URL.revokeObjectURL(url); };
+  img.src = url;
+});
 document.getElementById('form').addEventListener('submit', e => {
   e.preventDefault();
   if (!pledgeCheck.checked) { pledgeCheck.focus(); return; }
   const f = new FormData(e.target);
   const app = { id: uid('a'), status: 'নতুন আবেদন', createdAt: new Date().toISOString() };
-  for (const k of ['name','dob','className','guardian','phone','address','prev']) app[k] = String(f.get(k) || '').trim();
+  for (const k of ['name','nameEn','dob','birthReg','blood','className','father','fatherPhone',
+    'mother','motherPhone','guardian','relation','phone','presentAddress','permanentAddress',
+    'prev','prevClass']) app[k] = String(f.get(k) || '').trim();
+  if (sameAddress.checked) app.permanentAddress = app.presentAddress;
+  if (!app.guardian) app.guardian = app.father;
+  app.address = app.presentAddress;
+  app.photo = photoData;
   app.pledge = true;
   db.applications.unshift(app);
-  saveDB(db);
+  try { saveDB(db); } catch (err) {
+    db.applications.shift();
+    const done = document.getElementById('done');
+    done.classList.remove('hidden');
+    done.innerHTML = '<b>জমা হয়নি। ছবিটা বাদ দিয়ে বা ছোট ছবি দিয়ে আবার চেষ্টা করুন।</b>';
+    done.scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
   const readBack = loadDB().applications.find(a => a.id === app.id);
   const done = document.getElementById('done');
   done.classList.remove('hidden');
@@ -66,6 +153,8 @@ document.getElementById('form').addEventListener('submit', e => {
        <p>দফতর থেকে যোগাযোগ করা হবে। ভর্তি সম্পন্ন হলে ছাত্রের ইউজার আইডি ও পাসওয়ার্ড দেওয়া হবে।</p>`
     : '<b>জমা হয়নি, আবার চেষ্টা করুন।</b>';
   e.target.reset();
+  clearPhoto();
+  syncAddress();
   syncSubmit();
   done.scrollIntoView({ behavior: 'smooth' });
 });
