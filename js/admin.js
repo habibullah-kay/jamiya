@@ -1,0 +1,183 @@
+let db = loadDB();
+const me = session();
+document.getElementById('who').textContent = me ? me.name : '';
+
+const tabs = document.getElementById('tabs');
+tabs.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  for (const t of ['dash', 'apps', 'students', 'accounts', 'content'])
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
+  render();
+});
+
+function save() { saveDB(db); db = loadDB(); render(); }
+
+function render() {
+  document.getElementById('tab-dash').innerHTML = `
+    <div class="stats">
+      <div class="stat"><b>${db.applications.filter(a => a.status === 'নতুন আবেদন').length}</b>নতুন আবেদন</div>
+      <div class="stat"><b>${db.students.length}</b>ছাত্র</div>
+      <div class="stat"><b>${db.users.filter(u => u.role === 'teacher').length}</b>শিক্ষক অ্যাকাউন্ট</div>
+      <div class="stat"><b>${db.users.filter(u => u.role === 'admin').length}</b>এডমিন অ্যাকাউন্ট</div>
+    </div>`;
+
+  document.getElementById('tab-apps').innerHTML = '<h3>ভর্তি আবেদন</h3>' + (db.applications.length
+    ? db.applications.map(a => `<div class="card"><b>${esc(a.name)}</b>
+        <span class="tag">${esc(a.status)}</span>
+        <p>${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p>
+        <p>${esc(a.address || '')} ${a.prev ? '· আগে: ' + esc(a.prev) : ''}</p>
+        ${a.status === 'নতুন আবেদন' ? `<div class="row">
+          <button class="btn small" onclick="approve('${a.id}')">ভর্তি নিশ্চিত + ছাত্র আইডি খুলুন</button>
+          <button class="btn small danger" onclick="rejectApp('${a.id}')">বাতিল</button></div>` : ''}
+      </div>`).join('')
+    : '<p>কোনো আবেদন নেই। ভর্তি ফরম থেকে আবেদন এলে এখানে দেখাবে।</p>');
+
+  document.getElementById('tab-students').innerHTML = '<h3>ছাত্র তালিকা</h3>' + (db.students.length
+    ? db.students.map(st => {
+        const u = db.users.find(x => x.studentId === st.id);
+        return `<div class="card"><b>${esc(st.name)}</b> <span class="tag">${esc(st.status)}</span>
+          <p>${esc(st.className)} · অভিভাবক: ${esc(st.guardian)} · ${esc(st.phone || '')}</p>
+          ${u ? `<p>ইউজার আইডি: <b>${esc(u.username)}</b></p>` : ''}
+          ${st.update ? `<p>ছাত্রের আপডেট: ${esc(st.update)}</p>` : ''}
+          <div class="row"><button class="btn small ghost" onclick="editStudent('${st.id}')">এডিট</button>
+          <button class="btn small danger" onclick="delStudent('${st.id}')">মুছুন</button></div></div>`;
+      }).join('')
+    : '<p>ছাত্র নেই।</p>');
+
+  document.getElementById('tab-accounts').innerHTML = `
+    <h3>নতুন অ্যাকাউন্ট খুলুন</h3>
+    <form id="accForm">
+      <label>নাম</label><input name="name" required>
+      <label>ইউজার আইডি</label><input name="username" required>
+      <label>পাসওয়ার্ড</label><input name="password" required>
+      <label>ধরন</label><select name="role">
+        <option value="teacher">শিক্ষক</option><option value="admin">এডমিন</option></select>
+      <p class="row"><button class="btn small">অ্যাকাউন্ট খুলুন</button></p>
+    </form>
+    <h3>সব অ্যাকাউন্ট</h3>` + db.users.map(u => `<div class="card">
+      <b>${esc(u.name)}</b> <span class="tag">${esc(u.role)}</span>
+      <p>ইউজার আইডি: ${esc(u.username)}</p>
+      <div class="row"><button class="btn small ghost" onclick="resetPass('${u.id}')">পাসওয়ার্ড বদলান</button>
+      ${u.id !== me.userId ? `<button class="btn small danger" onclick="delUser('${u.id}')">মুছুন</button>` : ''}</div></div>`).join('');
+  document.getElementById('accForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const username = String(f.get('username')).trim();
+    if (db.users.some(u => u.username === username)) { toast('এই ইউজার আইডি আগেই আছে'); return; }
+    db.users.push({ id: uid('u'), username, password: String(f.get('password')),
+      role: String(f.get('role')), name: String(f.get('name')).trim() });
+    save(); toast('অ্যাকাউন্ট খোলা হয়েছে ✔');
+  });
+
+  const s = db.settings;
+  document.getElementById('tab-content').innerHTML = `
+    <h3>মাদ্রাসার তথ্য</h3>
+    <form id="setForm">
+      <label>নাম</label><input name="name" value="${esc(s.name)}">
+      <label>ঠিকানা</label><input name="address" value="${esc(s.address)}">
+      <label>ফোন</label><input name="phone" value="${esc(s.phone)}">
+      <label>ব্যাজ লেখা</label><input name="badge" value="${esc(s.badge)}">
+      <label>ভর্তি নোটিশ</label><textarea name="notice">${esc(s.notice)}</textarea>
+      <label>ছবির ক্যাপশন</label><input name="heroCaption" value="${esc(s.heroCaption)}">
+      <p class="row"><button class="btn small">সেভ করুন</button></p>
+    </form>
+    <h3>বিভাগসমূহ</h3>
+    ${db.sections.map(x => `<div class="card"><b>${esc(x.name)}</b>
+      <p>${x.points.map(esc).join(' · ')}</p>
+      <div class="row"><button class="btn small ghost" onclick="editSection('${x.id}')">এডিট</button>
+      <button class="btn small danger" onclick="delSection('${x.id}')">মুছুন</button></div></div>`).join('')}
+    <div class="row"><button class="btn small" onclick="addSection()">নতুন বিভাগ যোগ</button></div>
+    <h3>ভর্তির ব্যয়</h3>
+    ${db.fees.map(f => `<div class="card"><b>${esc(f.label)}</b> — ${esc(f.amount)}
+      <div class="row"><button class="btn small ghost" onclick="editFee('${f.id}')">এডিট</button>
+      <button class="btn small danger" onclick="delFee('${f.id}')">মুছুন</button></div></div>`).join('')}
+    <div class="row"><button class="btn small" onclick="addFee()">নতুন ব্যয় যোগ</button></div>
+    <h3>নোটিশ</h3>
+    ${db.notices.map(n => `<div class="card"><b>${esc(n.title)}</b><p>${esc(n.body)}</p>
+      <div class="row"><button class="btn small danger" onclick="delNotice('${n.id}')">মুছুন</button></div></div>`).join('')}
+    <form id="noticeForm"><label>নোটিশের শিরোনাম</label><input name="title" required>
+      <label>বিবরণ</label><textarea name="body" required></textarea>
+      <p class="row"><button class="btn small">নোটিশ যোগ</button></p></form>`;
+  document.getElementById('setForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    for (const k of ['name', 'address', 'phone', 'badge', 'notice', 'heroCaption'])
+      db.settings[k] = String(f.get(k) || '').trim();
+    save(); toast('সেভ হয়েছে ✔');
+  });
+  document.getElementById('noticeForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    db.notices.unshift({ id: uid('n'), title: String(f.get('title')).trim(), body: String(f.get('body')).trim() });
+    save(); toast('নোটিশ যোগ হয়েছে ✔');
+  });
+}
+
+function approve(id) {
+  const a = db.applications.find(x => x.id === id); if (!a) return;
+  const st = { id: uid('st'), name: a.name, className: a.className, guardian: a.guardian,
+    phone: a.phone, address: a.address, dob: a.dob, status: 'ভর্তি সম্পন্ন', note: '', update: '' };
+  db.students.unshift(st);
+  let username = 'student' + (db.users.filter(u => u.role === 'student').length + 1);
+  while (db.users.some(u => u.username === username)) username += '1';
+  const password = Math.random().toString(36).slice(2, 8);
+  db.users.push({ id: uid('u'), username, password, role: 'student', name: a.name, studentId: st.id });
+  a.status = 'ভর্তি সম্পন্ন';
+  save();
+  alert(`ভর্তি সম্পন্ন ✔\nছাত্রের ইউজার আইডি: ${username}\nপাসওয়ার্ড: ${password}\nছাত্রকে জানিয়ে দিন।`);
+}
+function rejectApp(id) {
+  const a = db.applications.find(x => x.id === id);
+  if (a) { a.status = 'বাতিল'; save(); }
+}
+function editStudent(id) {
+  const st = db.students.find(x => x.id === id); if (!st) return;
+  const name = prompt('ছাত্রের নাম', st.name); if (name === null) return;
+  const className = prompt('বিভাগ', st.className); if (className === null) return;
+  const status = prompt('অবস্থা', st.status); if (status === null) return;
+  Object.assign(st, { name: name.trim(), className: className.trim(), status: status.trim() });
+  save(); toast('সেভ হয়েছে ✔');
+}
+function delStudent(id) {
+  if (!confirm('ছাত্র মুছে ফেলবেন?')) return;
+  db.students = db.students.filter(x => x.id !== id);
+  db.users = db.users.filter(u => u.studentId !== id);
+  save();
+}
+function resetPass(id) {
+  const u = db.users.find(x => x.id === id); if (!u) return;
+  const p = prompt('নতুন পাসওয়ার্ড', ''); if (!p) return;
+  u.password = p; save(); toast('পাসওয়ার্ড বদলেছে ✔');
+}
+function delUser(id) {
+  if (!confirm('অ্যাকাউন্ট মুছে ফেলবেন?')) return;
+  db.users = db.users.filter(u => u.id !== id); save();
+}
+function addSection() {
+  const name = prompt('বিভাগের নাম'); if (!name) return;
+  db.sections.push({ id: uid('s'), name: name.trim(), points: [] }); save();
+}
+function editSection(id) {
+  const x = db.sections.find(v => v.id === id); if (!x) return;
+  const name = prompt('বিভাগের নাম', x.name); if (name === null) return;
+  const points = prompt('শর্তসমূহ (প্রতি লাইনে একটি)', x.points.join('\n')); if (points === null) return;
+  x.name = name.trim();
+  x.points = points.split('\n').map(v => v.trim()).filter(Boolean);
+  save(); toast('সেভ হয়েছে ✔');
+}
+function delSection(id) { db.sections = db.sections.filter(x => x.id !== id); save(); }
+function addFee() {
+  const label = prompt('ব্যয়ের বিবরণ'); if (!label) return;
+  const amount = prompt('পরিমাণ', ''); if (amount === null) return;
+  db.fees.push({ id: uid('f'), label: label.trim(), amount: amount.trim() }); save();
+}
+function editFee(id) {
+  const f = db.fees.find(v => v.id === id); if (!f) return;
+  const amount = prompt(f.label + ' — পরিমাণ', f.amount); if (amount === null) return;
+  f.amount = amount.trim(); save(); toast('সেভ হয়েছে ✔');
+}
+function delFee(id) { db.fees = db.fees.filter(x => x.id !== id); save(); }
+function delNotice(id) { db.notices = db.notices.filter(x => x.id !== id); save(); }
+
+render();

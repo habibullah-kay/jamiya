@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>লগইন — জামিয়া কুরআনিয়া ইমদাদিয়া</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700;800&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header><h1 id="title">লগইন</h1><div class="addr">জামিয়া কুরআনিয়া ইমদাদিয়া</div>
+<span class="demo">ডেমো সংস্করণ</span></header>
+<main class="wrap" style="max-width:440px">
+<form id="form">
+  <label>ইউজার আইডি</label><input name="username" required autocomplete="username">
+  <label>পাসওয়ার্ড</label><input name="password" type="password" required autocomplete="current-password">
+  <p class="row"><button class="btn" type="submit">লগইন</button>
+  <a class="btn ghost" href="index.html">হোম</a></p>
+  <p class="note" id="err" style="color:#b42318;text-align:left"></p>
+</form>
+</main>
+<script src="js/store.js"></script>
+<script>
+const role = new URLSearchParams(location.search).get('role') || '';
+const names = { admin: 'এডমিন লগইন', teacher: 'শিক্ষক লগইন', student: 'ছাত্র লগইন' };
+document.getElementById('title').textContent = names[role] || 'লগইন';
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const db = loadDB();
+  const u = db.users.find(x => x.username === String(f.get('username')).trim()
+    && x.password === String(f.get('password')) && (!role || x.role === role));
+  if (!u) {
+    document.getElementById('err').textContent = 'আইডি বা পাসওয়ার্ড মেলেনি।';
+    return;
+  }
+  setSession(u);
+  location.href = u.role + '.html';
+});
+</script>
+</body></html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>জামিয়া কুরআনিয়া ইমদাদিয়া</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700;800&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1 id="mName">জামিয়া কুরআনিয়া ইমদাদিয়া</h1>
+  <div class="addr" id="mAddr">আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</div>
+  <span class="demo">ডেমো সংস্করণ · নমুনা ডেটা</span>
+</header>
+<main class="wrap">
+  <div class="hero"><div class="arch" aria-hidden="true">
+    <svg viewBox="0 0 64 64"><path d="M32 6v6M18 26a14 14 0 0 1 28 0v4H18zM12 30h40v24H12zM26 54V42a6 6 0 0 1 12 0v12M6 54h52"/></svg>
+  </div></div>
+  <p class="cap" id="heroCaption"></p>
+
+  <span class="badge" id="mBadge">আবেদন চলছে</span>
+  <div class="sub">নতুন ভর্তি · শিক্ষাবর্ষ</div>
+  <p class="note" id="mNotice"></p>
+  <p class="center"><a class="btn" href="admission.html">ভর্তি ফরম পূরণ করুন</a></p>
+
+  <div id="notices"></div>
+
+  <h2 class="big">ভর্তির শর্তসমূহ</h2>
+  <h3>১. বয়স সীমা যাচাই</h3>
+  <label for="dobCheck">ছাত্রের জন্মতারিখ</label>
+  <input type="date" id="dobCheck">
+  <p class="note" id="ageOut" style="text-align:left;margin-top:6px"></p>
+
+  <h3>২. ভর্তির আবেদন সংক্রান্ত</h3>
+  <ol>
+    <li>ভর্তি সংক্রান্ত দায়িত্ব অভিভাবক নিজে পালন করবেন।</li>
+    <li>মাদ্রাসার পাঠ্য ও নিয়ম সম্পর্কে ধারণা নিয়ে আবেদন করুন।</li>
+    <li>পূর্ণ কোর্স সমাপ্ত করার মানসিকতা থাকলে আবেদন করুন।</li>
+    <li>অভিভাবকের পূর্ণ সহযোগিতা জরুরি।</li>
+  </ol>
+  <p style="margin-top:14px"><b>শ্রেণীভিত্তিক বয়সসীমা ও যোগ্যতা</b>
+  <span style="color:var(--muted)">(নমুনা — এডমিন থেকে বদলানো যাবে)</span></p>
+  <div id="sections"></div>
+
+  <h3>৩. ভর্তির সময় ব্যয়</h3>
+  <table><thead><tr><th>ব্যয়ের বিবরণ</th><th>পরিমাণ</th></tr></thead>
+  <tbody id="fees"></tbody></table>
+
+  <h3>৪. প্রয়োজনীয় সামান</h3>
+  <p>কী কী সামান মাদ্রাসা থেকে দেওয়া হবে আর কী সাথে আনতে হবে — তালিকা এডমিন প্যানেল থেকে প্রকাশ করা হবে।</p>
+
+  <p class="note" style="margin-top:26px">শিক্ষাবর্ষ</p>
+  <div class="sub">শাওয়াল থেকে রামাযান</div>
+  <div class="chips">
+    <span class="chip">শাওয়াল</span><span class="chip">যিলকদ</span><span class="chip">যিলহজ</span>
+    <span class="chip">মুহাররম</span><span class="chip">সফর</span><span class="chip">রবিউল আউয়াল</span>
+    <span class="chip">রবিউস সানী</span><span class="chip">জুমাদাল উলা</span><span class="chip">জুমাদাল উখরা</span>
+    <span class="chip">রজব · ভর্তির আবেদন</span><span class="chip">শাবান</span><span class="chip">রামাযান · বিরতি</span>
+  </div>
+
+  <h2 class="big">অভিভাবক ও ছাত্রের জন্য পালনীয় নিয়মাবলী</h2>
+  <h3>১. বিরতি সংক্রান্ত</h3>
+  <div class="grid">
+    <div class="card"><b>পাক্ষিক বিরতি</b><ul><li>সময় এডমিন থেকে</li></ul></div>
+    <div class="card"><b>বার্ষিক বিরতি</b><ul><li>সময় এডমিন থেকে</li></ul></div>
+  </div>
+  <h3>২. দেখা-সাক্ষাত ও যোগাযোগ</h3>
+  <div class="grid">
+    <div class="card"><b>সাক্ষাতের সময়</b><ul><li>নির্ধারিত দিনে দফতরের মাধ্যমে</li></ul></div>
+    <div class="card"><b>ফোনে যোগাযোগের সময়</b><ul><li>নির্ধারিত সময়ে</li></ul></div>
+  </div>
+  <h3>৩. খাবার ও পোশাক</h3>
+  <p>মাদ্রাসার নির্ধারিত খাবার ও অভিন্ন পোশাকের নিয়ম এডমিন থেকে প্রকাশ করা হবে।</p>
+  <h3>৪. যে সকল সামান রাখা যাবে</h3>
+  <div class="grid">
+    <div class="card"><b>পড়াশোনা</b><ul><li>খাতা, কলম, কিতাব</li></ul></div>
+    <div class="card"><b>পোশাক</b><ul><li>নির্ধারিত পোশাক</li></ul></div>
+    <div class="card"><b>ব্যক্তিগত</b><ul><li>প্রয়োজনীয় সামান</li></ul></div>
+    <div class="card"><b>পরিচ্ছন্নতা</b><ul><li>সাবান, টিস্যু ইত্যাদি</li></ul></div>
+  </div>
+  <h3>৫. আর্থিক লেনদেন</h3>
+  <p>বেতন ও অন্যান্য লেনদেন দফতরের নির্দেশনা অনুযায়ী হবে।</p>
+  <div class="price">
+    <div><small>মাসিক বেতন</small><b>এডমিন থেকে</b></div>
+    <div><small>বার্ষিক</small><b>এডমিন থেকে</b></div>
+    <div><small>ভর্তির সময় মোট</small><b>এডমিন থেকে</b></div>
+  </div>
+  <h3>৬. গুরুতর শৃঙ্খলা লঙ্ঘন</h3>
+  <ol>
+    <li>ভর্তির সময় অসত্য তথ্য দেওয়া।</li>
+    <li>মোবাইল বা নিষিদ্ধ সামান রাখা।</li>
+    <li>কারো গায়ে হাত তোলা।</li>
+  </ol>
+</main>
+<footer>
+  <b id="fName">জামিয়া কুরআনিয়া ইমদাদিয়া</b><br>
+  <span id="fAddr">আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</span><br>
+  দফতর: <a id="fPhone" href="tel:+8801342739735">০১৩৪২৭৩৯৭৩৫</a>
+</footer>
+<script src="js/store.js"></script>
+<script src="js/public.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ভর্তি ফরম — জামিয়া কুরআনিয়া ইমদাদিয়া</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700;800&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header><h1>ভর্তি ফরম</h1><div class="addr">জামিয়া কুরআনিয়া ইমদাদিয়া · আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</div>
+<span class="demo">ডেমো সংস্করণ</span></header>
+<main class="wrap">
+<form id="form">
+  <label>ছাত্রের নাম *</label><input name="name" required>
+  <label>জন্মতারিখ</label><input name="dob" type="date">
+  <label>কোন বিভাগে ভর্তি *</label><select name="className" id="className" required></select>
+  <label>অভিভাবকের নাম *</label><input name="guardian" required>
+  <label>মোবাইল নম্বর *</label><input name="phone" required inputmode="tel">
+  <label>ঠিকানা</label><textarea name="address"></textarea>
+  <label>আগে কোথায় পড়েছে</label><input name="prev">
+  <p class="row"><button class="btn" type="submit">আবেদন জমা দিন</button>
+  <a class="btn ghost" href="index.html">হোম</a></p>
+</form>
+<div id="done" class="card hidden" style="margin-top:18px"></div>
+</main>
+<footer><b>জামিয়া কুরআনিয়া ইমদাদিয়া</b><br>দফতর: ০১৩৪২৭৩৯৭৩৫</footer>
+<script src="js/store.js"></script>
+<script>
+const db = loadDB();
+document.getElementById('className').innerHTML =
+  db.sections.map(s => `<option>${esc(s.name)}</option>`).join('');
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const app = { id: uid('a'), status: 'নতুন আবেদন', createdAt: new Date().toISOString() };
+  for (const k of ['name','dob','className','guardian','phone','address','prev']) app[k] = String(f.get(k) || '').trim();
+  db.applications.unshift(app);
+  saveDB(db);
+  const readBack = loadDB().applications.find(a => a.id === app.id);
+  const done = document.getElementById('done');
+  done.classList.remove('hidden');
+  done.innerHTML = readBack
+    ? `<b>আবেদন জমা হয়েছে ✔</b><p>ছাত্র: ${esc(app.name)} · ${esc(app.className)}</p>
+       <p>দফতর থেকে যোগাযোগ করা হবে। ভর্তি সম্পন্ন হলে ছাত্রের ইউজার আইডি ও পাসওয়ার্ড দেওয়া হবে।</p>`
+    : '<b>জমা হয়নি, আবার চেষ্টা করুন।</b>';
+  e.target.reset();
+  done.scrollIntoView({ behavior: 'smooth' });
+});
+</script>
+</body></html>

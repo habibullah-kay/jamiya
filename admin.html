@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>এডমিন প্যানেল — জামিয়া কুরআনিয়া ইমদাদিয়া</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700;800&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/store.js"></script>
+<script>if (!guard('admin')) document.documentElement.style.display = 'none';</script>
+</head>
+<body>
+<div class="panel">
+  <div class="topbar"><h1>এডমিন প্যানেল</h1>
+    <span><span class="tag" id="who"></span>
+    <button class="btn small ghost" onclick="logout()">লগআউট</button></span></div>
+  <p class="note" style="text-align:left">ডেমো মোড: ডেটা এই ব্রাউজারেই থাকে। আসল ব্যবহারে সার্ভার ডেটাবেজ লাগবে।</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="dash" class="on">ড্যাশবোর্ড</button>
+    <button data-tab="apps">ভর্তি আবেদন</button>
+    <button data-tab="students">ছাত্র</button>
+    <button data-tab="accounts">অ্যাকাউন্ট</button>
+    <button data-tab="content">ওয়েবসাইট তথ্য</button>
+  </nav>
+  <section id="tab-dash"></section>
+  <section id="tab-apps" class="hidden"></section>
+  <section id="tab-students" class="hidden"></section>
+  <section id="tab-accounts" class="hidden"></section>
+  <section id="tab-content" class="hidden"></section>
+</div>
+<script src="js/admin.js"></script>
+</body></html>

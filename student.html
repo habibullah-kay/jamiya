@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ছাত্র প্যানেল — জামিয়া কুরআনিয়া ইমদাদিয়া</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700;800&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/store.js"></script>
+<script>if (!guard('student')) document.documentElement.style.display = 'none';</script>
+</head>
+<body>
+<div class="panel" style="max-width:560px">
+  <div class="topbar"><h1>ছাত্র প্যানেল</h1>
+    <span><span class="tag" id="who"></span>
+    <button class="btn small ghost" onclick="logout()">লগআউট</button></span></div>
+  <div id="profile"></div>
+  <h3>আমার তথ্য আপডেট</h3>
+  <form id="form">
+    <label>অভিভাবকের মোবাইল</label><input name="phone">
+    <label>ঠিকানা</label><textarea name="address"></textarea>
+    <label>আপডেট / বার্তা (শিক্ষক ও এডমিন দেখবেন)</label><textarea name="update"></textarea>
+    <p class="row"><button class="btn small">সেভ করুন</button></p>
+  </form>
+  <h3>পাসওয়ার্ড বদলান</h3>
+  <form id="passForm">
+    <label>নতুন পাসওয়ার্ড</label><input name="password" type="password" required>
+    <p class="row"><button class="btn small ghost">পাসওয়ার্ড সেভ</button></p>
+  </form>
+</div>
+<script>
+let db = loadDB();
+const me = session();
+document.getElementById('who').textContent = me?.name || '';
+function myStudent() { return db.students.find(s => s.id === me.studentId); }
+function render() {
+  const st = myStudent();
+  document.getElementById('profile').innerHTML = st
+    ? `<div class="card"><b>${esc(st.name)}</b> <span class="tag">${esc(st.status)}</span>
+       <p>${esc(st.className)} · অভিভাবক: ${esc(st.guardian)}</p></div>`
+    : '<p>ছাত্রের তথ্য পাওয়া যায়নি, দফতরে যোগাযোগ করুন।</p>';
+  if (st) {
+    const f = document.getElementById('form');
+    f.phone.value = st.phone || ''; f.address.value = st.address || ''; f.update.value = st.update || '';
+  }
+}
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const st = myStudent(); if (!st) return;
+  const f = new FormData(e.target);
+  st.phone = String(f.get('phone')).trim();
+  st.address = String(f.get('address')).trim();
+  st.update = String(f.get('update')).trim();
+  saveDB(db); db = loadDB(); render();
+  toast('আপডেট সেভ হয়েছে ✔');
+});
+document.getElementById('passForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const u = db.users.find(x => x.id === me.userId); if (!u) return;
+  u.password = String(new FormData(e.target).get('password'));
+  saveDB(db); e.target.reset();
+  toast('পাসওয়ার্ড বদলেছে ✔');
+});
+render();
+</script>
+</body></html>

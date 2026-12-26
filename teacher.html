@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>শিক্ষক প্যানেল — জামিয়া কুরআনিয়া ইমদাদিয়া</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700;800&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/store.js"></script>
+<script>if (!guard('teacher')) document.documentElement.style.display = 'none';</script>
+</head>
+<body>
+<div class="panel">
+  <div class="topbar"><h1>শিক্ষক প্যানেল</h1>
+    <span><span class="tag" id="who"></span>
+    <button class="btn small ghost" onclick="logout()">লগআউট</button></span></div>
+  <p class="note" style="text-align:left">সব ছাত্র ও আবেদনের তথ্য এখানে দেখা যাবে।</p>
+  <h3>ছাত্র তালিকা</h3><div id="students"></div>
+  <h3>ভর্তি আবেদন</h3><div id="apps"></div>
+</div>
+<script>
+const db = loadDB();
+document.getElementById('who').textContent = session()?.name || '';
+document.getElementById('students').innerHTML = db.students.length
+  ? db.students.map(st => `<div class="card"><b>${esc(st.name)}</b>
+      <span class="tag">${esc(st.status)}</span>
+      <p>${esc(st.className)} · অভিভাবক: ${esc(st.guardian)} · ${esc(st.phone || '')}</p>
+      ${st.update ? `<p>ছাত্রের আপডেট: ${esc(st.update)}</p>` : ''}</div>`).join('')
+  : '<p>ছাত্র নেই।</p>';
+document.getElementById('apps').innerHTML = db.applications.length
+  ? db.applications.map(a => `<div class="card"><b>${esc(a.name)}</b>
+      <span class="tag">${esc(a.status)}</span>
+      <p>${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p></div>`).join('')
+  : '<p>আবেদন নেই।</p>';
+</script>
+</body></html>
