@@ -95,3 +95,8 @@ footer small{color:#c4dcc9;margin-top:12px}
 .menu{padding:5px 8px;font-size:14.5px;line-height:1.5}
 .menu a{padding:2px}
 #conditions,#year,#rules,#contact{scroll-margin-top:128px}
+
+/* Menu bar locked at the very top while scrolling; brand bar scrolls away */
+.top{position:static}
+.menu{position:sticky;top:0;z-index:6;box-shadow:0 2px 8px rgba(20,40,25,.08)}
+#conditions,#year,#rules,#contact{scroll-margin-top:56px}
