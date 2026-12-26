@@ -38,14 +38,52 @@ function seedDB() {
     students: [
       { id: 'st1', name: 'নমুনা ছাত্র', className: 'হিফজ বিভাগ', guardian: 'নমুনা অভিভাবক', phone: '', address: '', dob: '', status: 'ভর্তি সম্পন্ন', note: 'নমুনা ডেটা', update: '' }
     ],
-    applications: []
+    applications: [],
+    // Home-page example content (screenshot layout, own short wording).
+    // Every field is editable from the admin panel.
+    content: defaultContent()
+  };
+}
+
+function defaultContent() {
+  return {
+    welcome: 'স্বাগতম — আপনি এখন জামিয়া কুরআনিয়া ইমদাদিয়ায়।',
+    admKicker: 'নতুন দাখেলা · শিক্ষাবর্ষ',
+    admTitle: 'আলহামদুলিল্লাহ, আবেদন গ্রহণ করা হচ্ছে',
+    admText: 'দাখেলার শর্তসমূহ মিলিয়ে নিন।',
+    conditions: [
+      'দাখেলা সংক্রান্ত দায়িত্ব অভিভাবক নিজে পালন করবেন।',
+      'মাদ্রাসার নেসাব ও নিয়ম সম্পর্কে ধারণা নিয়ে আবেদন করুন।',
+      'পূর্ণ কোর্স সমাপ্ত করার মানসিকতা থাকলে আবেদন করুন।',
+      'অভিভাবকের পূর্ণ সহযোগিতা জরুরি।',
+      'অসুস্থতা বা অন্য কারণে মাদ্রাসার খাবার গ্রহণে কষ্ট হলে আবেদন থেকে বিরত থাকুন।'
+    ],
+    items: 'বিছানা, মশারী, সুটকেস ও গোসলের সামান সাথে আনতে হবে। কাঁথা, বালিশ ও বিছানার চাদরও সাথে আনতে হবে। (নমুনা — এডমিন থেকে বদলানো যাবে)',
+    breakText: 'মাদ্রাসার বিরতিবিধি কঠোরভাবে পালন করতে হবে। বিরতির দিনগুলো এডমিন থেকে জানানো হবে।',
+    meet: 'নির্ধারিত দিনে দফতরের মাধ্যমে',
+    meetNote: 'অভিভাবক ছাড়া অন্য কেউ সরাসরি ছাত্রের সাথে যোগাযোগ করবেন না; প্রয়োজন হলে দফতরের সাথে যোগাযোগ করুন।',
+    food: 'মাদ্রাসার দস্তরখানে পরিবেশিত খাবারই গ্রহণ করতে হবে। নির্ধারিত পোশাকের নিয়ম এডমিন থেকে প্রকাশ করা হবে।',
+    finance: 'বেতন ও অন্যান্য লেনদেন দফতরের নির্দেশনা অনুযায়ী হবে। কোনো অবস্থাতেই ছাত্রের মাধ্যমে আর্থিক লেনদেন করা যাবে না।',
+    discipline: [
+      'দাখেলার সময় অসত্য তথ্য দেওয়া।',
+      'মোবাইল বা এ জাতীয় কিছু রাখা।',
+      'কারো সাথে আর্থিক লেনদেন করা।',
+      'কারো গায়ে হাত তোলা।'
+    ],
+    disciplineNote: 'শৃঙ্খলার ব্যাপারে মাদ্রাসা কর্তৃপক্ষের সিদ্ধান্তই চূড়ান্ত।'
   };
 }
 
 function loadDB() {
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const db = JSON.parse(raw);
+      // Migrate older demo data: fill in new home content defaults.
+      db.content = Object.assign(defaultContent(), db.content || {});
+      db.settings = Object.assign(seedDB().settings, db.settings || {});
+      return db;
+    }
   } catch (e) { console.warn('DB load failed', e); }
   const db = seedDB();
   saveDB(db);

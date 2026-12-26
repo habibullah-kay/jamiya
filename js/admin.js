@@ -82,6 +82,25 @@ function render() {
       <label>ছবির ক্যাপশন</label><input name="heroCaption" value="${esc(s.heroCaption)}">
       <p class="row"><button class="btn small">সেভ করুন</button></p>
     </form>
+    <h3>হোম পেজের লেখা (উদাহরণ সাজ)</h3>
+    <form id="contentForm">
+      <label>স্বাগতম লেখা</label><input name="welcome" value="${esc(db.content.welcome)}">
+      <label>ভর্তি কার্ড — ছোট লেখা</label><input name="admKicker" value="${esc(db.content.admKicker)}">
+      <label>ভর্তি কার্ড — শিরোনাম</label><input name="admTitle" value="${esc(db.content.admTitle)}">
+      <label>ভর্তি কার্ড — বিবরণ</label><input name="admText" value="${esc(db.content.admText)}">
+      <label>দাখেলার শর্তসমূহ (প্রতি লাইনে একটি)</label>
+      <textarea name="conditions">${esc(db.content.conditions.join('\n'))}</textarea>
+      <label>প্রয়োজনীয় সামান</label><textarea name="items">${esc(db.content.items)}</textarea>
+      <label>বিরতি সংক্রান্ত</label><textarea name="breakText">${esc(db.content.breakText)}</textarea>
+      <label>সাক্ষাতের সময়</label><input name="meet" value="${esc(db.content.meet)}">
+      <label>যোগাযোগের নোট</label><textarea name="meetNote">${esc(db.content.meetNote)}</textarea>
+      <label>দস্তরখান ও পোশাক</label><textarea name="food">${esc(db.content.food)}</textarea>
+      <label>আর্থিক মুয়ামালা</label><textarea name="finance">${esc(db.content.finance)}</textarea>
+      <label>গুরুতর শৃঙ্খলা লঙ্ঘন (প্রতি লাইনে একটি)</label>
+      <textarea name="discipline">${esc(db.content.discipline.join('\n'))}</textarea>
+      <label>শৃঙ্খলার নোট</label><input name="disciplineNote" value="${esc(db.content.disciplineNote)}">
+      <p class="row"><button class="btn small">হোম পেজ সেভ করুন</button></p>
+    </form>
     <h3>বিভাগসমূহ</h3>
     ${db.sections.map(x => `<div class="card"><b>${esc(x.name)}</b>
       <p>${x.points.map(esc).join(' · ')}</p>
@@ -105,6 +124,16 @@ function render() {
     for (const k of ['name', 'address', 'phone', 'badge', 'notice', 'heroCaption'])
       db.settings[k] = String(f.get(k) || '').trim();
     save(); toast('সেভ হয়েছে ✔');
+  });
+  document.getElementById('contentForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    for (const k of ['welcome', 'admKicker', 'admTitle', 'admText', 'items', 'breakText',
+      'meet', 'meetNote', 'food', 'finance', 'disciplineNote'])
+      db.content[k] = String(f.get(k) || '').trim();
+    for (const k of ['conditions', 'discipline'])
+      db.content[k] = String(f.get(k) || '').split('\n').map(v => v.trim()).filter(Boolean);
+    save(); toast('হোম পেজ সেভ হয়েছে ✔');
   });
   document.getElementById('noticeForm').addEventListener('submit', e => {
     e.preventDefault();
