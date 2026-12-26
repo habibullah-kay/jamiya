@@ -85,6 +85,7 @@ function render() {
     <h3>হোম পেজের লেখা (উদাহরণ সাজ)</h3>
     <form id="contentForm">
       <label>স্বাগতম লেখা</label><input name="welcome" value="${esc(db.content.welcome)}">
+      <label>ইন্ট্রো লেখা</label><textarea name="intro">${esc(db.content.intro || '')}</textarea>
       <label>ভর্তি কার্ড — ছোট লেখা</label><input name="admKicker" value="${esc(db.content.admKicker)}">
       <label>ভর্তি কার্ড — শিরোনাম</label><input name="admTitle" value="${esc(db.content.admTitle)}">
       <label>ভর্তি কার্ড — বিবরণ</label><input name="admText" value="${esc(db.content.admText)}">
@@ -132,7 +133,7 @@ function render() {
   document.getElementById('contentForm').addEventListener('submit', e => {
     e.preventDefault();
     const f = new FormData(e.target);
-    for (const k of ['welcome', 'admKicker', 'admTitle', 'admText', 'items', 'breakText',
+    for (const k of ['welcome', 'intro', 'admKicker', 'admTitle', 'admText', 'items', 'breakText',
       'meet', 'meetNote', 'food', 'finance', 'disciplineNote', 'successTitle', 'successText'])
       db.content[k] = String(f.get(k) || '').trim();
     for (const k of ['conditions', 'discipline', 'success'])

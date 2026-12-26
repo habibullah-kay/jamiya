@@ -131,3 +131,14 @@ html.fast-scroll .reveal{opacity:1;transform:none;transition:none!important;tran
 .success-list{list-style:none;margin:10px 0 0;padding:0;text-align:left}
 .success-list li{display:grid;grid-template-columns:14px 1fr;column-gap:4px;margin:0 0 7px;font-size:15.5px;line-height:1.4;color:#111111;text-align:left}
 .success-list li::before{content:"•";color:var(--green2);font-weight:700;line-height:inherit;text-align:left}
+
+/* Intro (own wording): big name, address, welcome, campus-photo place */
+.intro{text-align:center;padding:26px 6px 6px}
+.intro-logo{width:84px;height:84px;margin:0 auto}
+.intro-logo svg{width:54px;height:54px}
+.intro h1{font-family:'Tiro Bangla',system-ui,sans-serif;font-weight:400;font-size:clamp(30px,8.5vw,44px);line-height:1.45;color:#111111;margin:14px 0 2px}
+.intro-addr{color:var(--muted);font-size:15.5px;line-height:1.4;margin:0}
+.intro-welcome{background:#eef6e4;border:1px solid #dcebc9;color:#111111;border-radius:12px;padding:12px;margin:16px 0 10px;font-size:15.5px;line-height:1.4}
+.intro-text{color:#111111;font-size:15.5px;line-height:1.4;margin:0 0 14px}
+.intro-photo{border:2px dashed #6f9a45;border-radius:16px;background:#f7fbf1;min-height:150px;display:grid;place-items:center;padding:18px;margin-bottom:16px}
+.intro-photo span{color:var(--muted);font-size:14.5px;line-height:1.4}

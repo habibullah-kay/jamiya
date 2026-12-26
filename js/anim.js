@@ -3,7 +3,7 @@
 (function () {
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Main paragraph boxes: tiny rise + fade.
-  var mainSel = '.welcome,.admission,.demo-line,.section-title,.panel-card,' +
+  var mainSel = '.intro,.welcome,.admission,.demo-line,.section-title,.panel-card,' +
     '.year,.rules-title,footer,#notices>*';
   var items = Array.prototype.slice.call(document.querySelectorAll(mainSel));
   items.forEach(function (el) { el.classList.add('reveal'); });
