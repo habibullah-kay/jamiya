@@ -3,61 +3,92 @@ const me = session();
 document.getElementById('who').textContent = me ? me.name : '';
 
 const tabs = document.getElementById('tabs');
+function openTab(name) {
+  tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
+  for (const t of ['dash', 'apps', 'students', 'accounts', 'content'])
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 tabs.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-  for (const t of ['dash', 'apps', 'students', 'accounts', 'content'])
-    document.getElementById('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
-  render();
+  openTab(b.dataset.tab);
 });
+const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const IC = {
+  apps: '<svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>',
+  students: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 15.2c2.4.3 4.2 1.8 4.9 4.8"/></svg>',
+  teacher: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>',
+  admin: '<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 21 2M16 7l3 3M13.5 9.5l2.5 2.5"/></svg>'
+};
+const stat = (icon, n, label, tab) =>
+  `<button class="stat" onclick="openTab('${tab}')"><span class="ic">${icon}</span><b>${bn(n)}</b><span>${label}</span></button>`;
+const tagClass = st => st === 'নতুন আবেদন' ? 'tag warn' : st === 'বাতিল' ? 'tag off' : 'tag';
 
 function save() { saveDB(db); db = loadDB(); render(); }
 
 function render() {
+  const newApps = db.applications.filter(a => a.status === 'নতুন আবেদন');
+  const badge = document.getElementById('appsCount');
+  badge.textContent = bn(newApps.length);
+  badge.classList.toggle('hidden', !newApps.length);
   document.getElementById('tab-dash').innerHTML = `
+    <div class="dash-hero">
+      <h2>আসসালামু আলাইকুম, ${esc(me ? me.name : '')}</h2>
+      <p>${newApps.length ? bn(newApps.length) + 'টি নতুন ভর্তি আবেদন অপেক্ষা করছে।' : 'নতুন কোনো ভর্তি আবেদন নেই।'}</p>
+      <div class="row">
+        <button class="btn small" onclick="openTab('apps')">ভর্তি আবেদন দেখুন</button>
+        <button class="btn small ghost" onclick="openTab('content')">ওয়েবসাইট তথ্য বদলান</button>
+      </div>
+    </div>
     <div class="stats">
-      <div class="stat"><b>${db.applications.filter(a => a.status === 'নতুন আবেদন').length}</b>নতুন আবেদন</div>
-      <div class="stat"><b>${db.students.length}</b>ছাত্র</div>
-      <div class="stat"><b>${db.users.filter(u => u.role === 'teacher').length}</b>শিক্ষক অ্যাকাউন্ট</div>
-      <div class="stat"><b>${db.users.filter(u => u.role === 'admin').length}</b>এডমিন অ্যাকাউন্ট</div>
-    </div>`;
+      ${stat(IC.apps, newApps.length, 'নতুন আবেদন', 'apps')}
+      ${stat(IC.students, db.students.length, 'ছাত্র', 'students')}
+      ${stat(IC.teacher, db.users.filter(u => u.role === 'teacher').length, 'শিক্ষক অ্যাকাউন্ট', 'accounts')}
+      ${stat(IC.admin, db.users.filter(u => u.role === 'admin').length, 'এডমিন অ্যাকাউন্ট', 'accounts')}
+    </div>
+    <h3>সাম্প্রতিক আবেদন</h3>` + (db.applications.length
+      ? db.applications.slice(0, 5).map(a => `<div class="card"><b>${esc(a.name)}</b>
+          <span class="${tagClass(a.status)}">${esc(a.status)}</span>
+          <p class="meta">${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p></div>`).join('')
+      : '<div class="empty">কোনো আবেদন নেই। ভর্তি ফরম থেকে আবেদন এলে এখানে দেখাবে।</div>');
 
   document.getElementById('tab-apps').innerHTML = '<h3>ভর্তি আবেদন</h3>' + (db.applications.length
     ? db.applications.map(a => `<div class="card"><b>${esc(a.name)}</b>
-        <span class="tag">${esc(a.status)}</span>
-        <p>${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p>
-        <p>${esc(a.address || '')} ${a.prev ? '· আগে: ' + esc(a.prev) : ''}</p>
+        <span class="${tagClass(a.status)}">${esc(a.status)}</span>
+        <p class="meta">${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p>
+        ${a.address || a.prev ? `<p class="meta">${esc(a.address || '')}${a.prev ? ' · আগে: ' + esc(a.prev) : ''}</p>` : ''}
         ${a.status === 'নতুন আবেদন' ? `<div class="row">
           <button class="btn small" onclick="approve('${a.id}')">ভর্তি নিশ্চিত + ছাত্র আইডি খুলুন</button>
           <button class="btn small danger" onclick="rejectApp('${a.id}')">বাতিল</button></div>` : ''}
       </div>`).join('')
-    : '<p>কোনো আবেদন নেই। ভর্তি ফরম থেকে আবেদন এলে এখানে দেখাবে।</p>');
+    : '<div class="empty">কোনো আবেদন নেই। ভর্তি ফরম থেকে আবেদন এলে এখানে দেখাবে।</div>');
 
   document.getElementById('tab-students').innerHTML = '<h3>ছাত্র তালিকা</h3>' + (db.students.length
     ? db.students.map(st => {
         const u = db.users.find(x => x.studentId === st.id);
-        return `<div class="card"><b>${esc(st.name)}</b> <span class="tag">${esc(st.status)}</span>
-          <p>${esc(st.className)} · অভিভাবক: ${esc(st.guardian)} · ${esc(st.phone || '')}</p>
+        return `<div class="card"><b>${esc(st.name)}</b> <span class="${tagClass(st.status)}">${esc(st.status)}</span>
+          <p class="meta">${esc(st.className)} · অভিভাবক: ${esc(st.guardian)}${st.phone ? ' · ' + esc(st.phone) : ''}</p>
           ${u ? `<p>ইউজার আইডি: <b>${esc(u.username)}</b></p>` : ''}
           ${st.update ? `<p>ছাত্রের আপডেট: ${esc(st.update)}</p>` : ''}
           <div class="row"><button class="btn small ghost" onclick="editStudent('${st.id}')">এডিট</button>
           <button class="btn small danger" onclick="delStudent('${st.id}')">মুছুন</button></div></div>`;
       }).join('')
-    : '<p>ছাত্র নেই।</p>');
+    : '<div class="empty">ছাত্র নেই।</div>');
 
   document.getElementById('tab-accounts').innerHTML = `
     <h3>নতুন অ্যাকাউন্ট খুলুন</h3>
-    <form id="accForm">
-      <label>নাম</label><input name="name" required>
-      <label>ইউজার আইডি</label><input name="username" required>
-      <label>পাসওয়ার্ড</label><input name="password" required>
-      <label>ধরন</label><select name="role">
-        <option value="teacher">শিক্ষক</option><option value="admin">এডমিন</option></select>
+    <form id="accForm" class="form-card"><div class="form-grid">
+      <div><label>নাম</label><input name="name" required></div>
+      <div><label>ইউজার আইডি</label><input name="username" required></div>
+      <div><label>পাসওয়ার্ড</label><input name="password" required></div>
+      <div><label>ধরন</label><select name="role">
+        <option value="teacher">শিক্ষক</option><option value="admin">এডমিন</option></select></div>
+      </div>
       <p class="row"><button class="btn small">অ্যাকাউন্ট খুলুন</button></p>
     </form>
     <h3>সব অ্যাকাউন্ট</h3>` + db.users.map(u => `<div class="card">
-      <b>${esc(u.name)}</b> <span class="tag">${esc(u.role)}</span>
-      <p>ইউজার আইডি: ${esc(u.username)}</p>
+      <b>${esc(u.name)}</b> <span class="tag">${{admin:'এডমিন',teacher:'শিক্ষক',student:'ছাত্র'}[u.role] || esc(u.role)}</span>
+      <p class="meta">ইউজার আইডি: ${esc(u.username)}</p>
       <div class="row"><button class="btn small ghost" onclick="resetPass('${u.id}')">পাসওয়ার্ড বদলান</button>
       ${u.id !== me.userId ? `<button class="btn small danger" onclick="delUser('${u.id}')">মুছুন</button>` : ''}</div></div>`).join('');
   document.getElementById('accForm').addEventListener('submit', e => {
@@ -73,7 +104,7 @@ function render() {
   const s = db.settings;
   document.getElementById('tab-content').innerHTML = `
     <h3>মাদ্রাসার তথ্য</h3>
-    <form id="setForm">
+    <form id="setForm" class="form-card">
       <label>নাম</label><input name="name" value="${esc(s.name)}">
       <label>ঠিকানা</label><input name="address" value="${esc(s.address)}">
       <label>ফোন</label><input name="phone" value="${esc(s.phone)}">
@@ -82,7 +113,7 @@ function render() {
       <p class="row"><button class="btn small">সেভ করুন</button></p>
     </form>
     <h3>হোম পেজের লেখা (উদাহরণ সাজ)</h3>
-    <form id="contentForm">
+    <form id="contentForm" class="form-card">
       <label>স্বাগতম লেখা</label><input name="welcome" value="${esc(db.content.welcome)}">
       <label>ইন্ট্রো লেখা</label><textarea name="intro">${esc(db.content.intro || '')}</textarea>
       <label>ভর্তি কার্ড — ছোট লেখা</label><input name="admKicker" value="${esc(db.content.admKicker)}">
@@ -112,14 +143,14 @@ function render() {
       <button class="btn small danger" onclick="delSection('${x.id}')">মুছুন</button></div></div>`).join('')}
     <div class="row"><button class="btn small" onclick="addSection()">নতুন বিভাগ যোগ</button></div>
     <h3>ভর্তির ব্যয়</h3>
-    ${db.fees.map(f => `<div class="card"><b>${esc(f.label)}</b> — ${esc(f.amount)}
+    ${db.fees.map(f => `<div class="card"><div class="fee-line"><b>${esc(f.label)}</b><span class="amt">${esc(f.amount)}</span></div>
       <div class="row"><button class="btn small ghost" onclick="editFee('${f.id}')">এডিট</button>
       <button class="btn small danger" onclick="delFee('${f.id}')">মুছুন</button></div></div>`).join('')}
     <div class="row"><button class="btn small" onclick="addFee()">নতুন ব্যয় যোগ</button></div>
     <h3>নোটিশ</h3>
     ${db.notices.map(n => `<div class="card"><b>${esc(n.title)}</b><p>${esc(n.body)}</p>
       <div class="row"><button class="btn small danger" onclick="delNotice('${n.id}')">মুছুন</button></div></div>`).join('')}
-    <form id="noticeForm"><label>নোটিশের শিরোনাম</label><input name="title" required>
+    <form id="noticeForm" class="form-card"><label>নোটিশের শিরোনাম</label><input name="title" required>
       <label>বিবরণ</label><textarea name="body" required></textarea>
       <p class="row"><button class="btn small">নোটিশ যোগ</button></p></form>`;
   document.getElementById('setForm').addEventListener('submit', e => {
