@@ -7,7 +7,8 @@ for (const [id, v] of [['mName', s.name], ['fName', s.name], ['fName2', s.name],
   ['cWelcome', c.welcome], ['cAdmKicker', c.admKicker], ['cAdmTitle', c.admTitle],
   ['cAdmText', c.admText], ['cItems', c.items], ['cBreak', c.breakText],
   ['cMeet', c.meet], ['cMeetNote', c.meetNote], ['cFood', c.food],
-  ['cFinance', c.finance], ['cDisciplineNote', c.disciplineNote]]) {
+  ['cFinance', c.finance], ['cDisciplineNote', c.disciplineNote],
+  ['cSuccessTitle', c.successTitle], ['cSuccessText', c.successText]]) {
   const el = document.getElementById(id);
   if (el) el.textContent = v;
 }
@@ -15,6 +16,8 @@ document.getElementById('cConditions').innerHTML =
   c.conditions.map(x => `<li>${esc(x)}</li>`).join('');
 document.getElementById('cDiscipline').innerHTML =
   c.discipline.map(x => `<li>${esc(x)}</li>`).join('');
+document.getElementById('cSuccess').innerHTML =
+  (c.success || []).map(x => `<li>${esc(x)}</li>`).join('');
 document.getElementById('sections').innerHTML = db.sections.map(x =>
   `<div class="card"><b>${esc(x.name)}</b><ul>${x.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>`).join('');
 document.getElementById('fees').innerHTML = db.fees.map(f =>

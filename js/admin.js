@@ -99,6 +99,10 @@ function render() {
       <label>গুরুতর শৃঙ্খলা লঙ্ঘন (প্রতি লাইনে একটি)</label>
       <textarea name="discipline">${esc(db.content.discipline.join('\n'))}</textarea>
       <label>শৃঙ্খলার নোট</label><input name="disciplineNote" value="${esc(db.content.disciplineNote)}">
+      <label>বিগত বছরের সফলতা — শিরোনাম</label><input name="successTitle" value="${esc(db.content.successTitle || '')}">
+      <label>বিগত বছরের সফলতা — ছোট লেখা</label><textarea name="successText">${esc(db.content.successText || '')}</textarea>
+      <label>সফলতার তালিকা (প্রতি লাইনে একটি, যেমন: বছর — সফলতা)</label>
+      <textarea name="success">${esc((db.content.success || []).join('\n'))}</textarea>
       <p class="row"><button class="btn small">হোম পেজ সেভ করুন</button></p>
     </form>
     <h3>বিভাগসমূহ</h3>
@@ -129,9 +133,9 @@ function render() {
     e.preventDefault();
     const f = new FormData(e.target);
     for (const k of ['welcome', 'admKicker', 'admTitle', 'admText', 'items', 'breakText',
-      'meet', 'meetNote', 'food', 'finance', 'disciplineNote'])
+      'meet', 'meetNote', 'food', 'finance', 'disciplineNote', 'successTitle', 'successText'])
       db.content[k] = String(f.get(k) || '').trim();
-    for (const k of ['conditions', 'discipline'])
+    for (const k of ['conditions', 'discipline', 'success'])
       db.content[k] = String(f.get(k) || '').split('\n').map(v => v.trim()).filter(Boolean);
     save(); toast('হোম পেজ সেভ হয়েছে ✔');
   });
