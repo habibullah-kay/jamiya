@@ -101,11 +101,14 @@ function render() {
   document.getElementById('tab-students').innerHTML = '<h3>ছাত্র তালিকা</h3>' + (db.students.length
     ? db.students.map(st => {
         const u = db.users.find(x => x.studentId === st.id);
+        const g = db.users.find(x => x.role === 'guardian' && (x.studentIds || []).includes(st.id));
         return `<div class="card"><b>${esc(st.name)}</b> <span class="${tagClass(st.status)}">${esc(st.status)}</span>
           <p class="meta">${esc(st.className)} · অভিভাবক: ${esc(st.guardian)}${st.phone ? ' · ' + esc(st.phone) : ''}</p>
-          ${u ? `<p>ইউজার আইডি: <b>${esc(u.username)}</b></p>` : ''}
+          ${u ? `<p>ছাত্রের ইউজার আইডি: <b>${esc(u.username)}</b></p>` : ''}
+          ${g ? `<p>অভিভাবকের ইউজার আইডি: <b>${esc(g.username)}</b></p>` : '<p>অভিভাবক আইডি যুক্ত নেই।</p>'}
           ${st.update ? `<p>ছাত্রের আপডেট: ${esc(st.update)}</p>` : ''}
-          <div class="row"><button class="btn small ghost" onclick="editStudent('${st.id}')">এডিট</button>
+          <div class="row"><button class="btn small ghost" onclick="linkGuardian('${st.id}')">অভিভাবক যুক্ত করুন</button>
+          <button class="btn small ghost" onclick="editStudent('${st.id}')">এডিট</button>
           <button class="btn small danger" onclick="delStudent('${st.id}')">মুছুন</button></div></div>`;
       }).join('')
     : '<div class="empty">ছাত্র নেই।</div>');
@@ -117,13 +120,14 @@ function render() {
       <div><label>ইউজার আইডি</label><input name="username" required></div>
       <div><label>পাসওয়ার্ড</label><input name="password" required></div>
       <div><label>ধরন</label><select name="role">
-        <option value="teacher">শিক্ষক</option><option value="admin">এডমিন</option></select></div>
+        <option value="teacher">শিক্ষক</option><option value="guardian">অভিভাবক</option><option value="admin">এডমিন</option></select></div>
       </div>
       <p class="row"><button class="btn small">অ্যাকাউন্ট খুলুন</button></p>
     </form>
     <h3>সব অ্যাকাউন্ট</h3>` + db.users.map(u => `<div class="card">
-      <b>${esc(u.name)}</b> <span class="tag">${{admin:'এডমিন',teacher:'শিক্ষক',student:'ছাত্র'}[u.role] || esc(u.role)}</span>
-      <p class="meta">ইউজার আইডি: ${esc(u.username)}</p>
+      <b>${esc(u.name)}</b> <span class="tag">${{admin:'এডমিন',teacher:'শিক্ষক',student:'ছাত্র',guardian:'অভিভাবক'}[u.role] || esc(u.role)}</span>
+      <p class="meta">ইউজার আইডি: ${esc(u.username)}${u.phone ? ' · ' + esc(u.phone) : ''}</p>
+      ${u.role === 'guardian' ? `<p class="meta">যুক্ত ছাত্র: ${esc(db.students.filter(s => (u.studentIds || []).includes(s.id)).map(s => s.name).join(', ') || 'নেই')}</p>` : ''}
       <div class="row"><button class="btn small ghost" onclick="resetPass('${u.id}')">পাসওয়ার্ড বদলান</button>
       ${u.id !== me.userId ? `<button class="btn small danger" onclick="delUser('${u.id}')">মুছুন</button>` : ''}</div></div>`).join('');
   document.getElementById('accForm').addEventListener('submit', e => {
@@ -132,7 +136,7 @@ function render() {
     const username = String(f.get('username')).trim();
     if (db.users.some(u => u.username === username)) { toast('এই ইউজার আইডি আগেই আছে'); return; }
     db.users.push({ id: uid('u'), username, password: String(f.get('password')),
-      role: String(f.get('role')), name: String(f.get('name')).trim() });
+      role: String(f.get('role')), name: String(f.get('name')).trim(), phone: '', studentIds: [] });
     save(); toast('অ্যাকাউন্ট খোলা হয়েছে ✔');
   });
 
@@ -293,9 +297,24 @@ function approve(id) {
   while (db.users.some(u => u.username === username)) username += '1';
   const password = Math.random().toString(36).slice(2, 8);
   db.users.push({ id: uid('u'), username, password, role: 'student', name: a.name, studentId: st.id });
+  // Guardian account: reuse the one with the same mobile, else open a new ID
+  // so the guardian can see this student in the guardian panel.
+  let g = db.users.find(u => u.role === 'guardian' && a.phone && u.phone === a.phone);
+  let gNote;
+  if (g) {
+    g.studentIds = [...new Set([...(g.studentIds || []), st.id])];
+    gNote = 'অভিভাবকের আগের আইডিতেই ছাত্র যোগ হয়েছে: ' + g.username;
+  } else {
+    let gname = 'guardian' + (db.users.filter(u => u.role === 'guardian').length + 1);
+    while (db.users.some(u => u.username === gname)) gname += '1';
+    const gpass = Math.random().toString(36).slice(2, 8);
+    db.users.push({ id: uid('u'), username: gname, password: gpass, role: 'guardian',
+      name: a.guardian || 'অভিভাবক', phone: a.phone || '', studentIds: [st.id] });
+    gNote = 'অভিভাবকের ইউজার আইডি: ' + gname + '\nঅভিভাবকের পাসওয়ার্ড: ' + gpass;
+  }
   a.status = 'ভর্তি সম্পন্ন';
   save();
-  alert(`ভর্তি সম্পন্ন ✔\nছাত্রের ইউজার আইডি: ${username}\nপাসওয়ার্ড: ${password}\nছাত্রকে জানিয়ে দিন।`);
+  alert(`ভর্তি সম্পন্ন ✔\nছাত্রের ইউজার আইডি: ${username}\nছাত্রের পাসওয়ার্ড: ${password}\n${gNote}\nজানিয়ে দিন।`);
 }
 function rejectApp(id) {
   const a = db.applications.find(x => x.id === id);
@@ -313,7 +332,17 @@ function delStudent(id) {
   if (!confirm('ছাত্র মুছে ফেলবেন?')) return;
   db.students = db.students.filter(x => x.id !== id);
   db.users = db.users.filter(u => u.studentId !== id);
+  for (const u of db.users)
+    if (Array.isArray(u.studentIds)) u.studentIds = u.studentIds.filter(x => x !== id);
   save();
+}
+function linkGuardian(studentId) {
+  const username = prompt('অভিভাবকের ইউজার আইডি লিখুন (অ্যাকাউন্ট ট্যাবে অভিভাবক অ্যাকাউন্ট খুলুন)');
+  if (!username) return;
+  const g = db.users.find(u => u.username === username.trim() && u.role === 'guardian');
+  if (!g) { toast('এই আইডিতে অভিভাবক অ্যাকাউন্ট পাওয়া যায়নি'); return; }
+  g.studentIds = [...new Set([...(g.studentIds || []), studentId])];
+  save(); toast('অভিভাবক যুক্ত হয়েছে ✔');
 }
 function resetPass(id) {
   const u = db.users.find(x => x.id === id); if (!u) return;

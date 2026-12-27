@@ -32,7 +32,8 @@ function seedDB() {
       { id: 'u1', username: 'admin', password: 'admin123', role: 'admin', name: 'প্রধান এডমিন' },
       { id: 'u2', username: 'admin2', password: 'admin123', role: 'admin', name: 'দ্বিতীয় এডমিন (নমুনা)' },
       { id: 'u3', username: 'teacher', password: 'teacher123', role: 'teacher', name: 'নমুনা শিক্ষক' },
-      { id: 'u4', username: 'student', password: 'student123', role: 'student', name: 'নমুনা ছাত্র', studentId: 'st1' }
+      { id: 'u4', username: 'student', password: 'student123', role: 'student', name: 'নমুনা ছাত্র', studentId: 'st1' },
+      { id: 'u5', username: 'guardian', password: 'guardian123', role: 'guardian', name: 'নমুনা অভিভাবক', phone: '', studentIds: ['st1'] }
     ],
     students: [
       { id: 'st1', name: 'নমুনা ছাত্র', className: 'হিফজ বিভাগ', guardian: 'নমুনা অভিভাবক', phone: '', address: '', dob: '', status: 'ভর্তি সম্পন্ন', note: 'নমুনা ডেটা', update: '' }
@@ -91,6 +92,22 @@ function loadDB() {
       db.content = Object.assign(defaultContent(), db.content || {});
       db.settings = Object.assign(seedDB().settings, db.settings || {});
       if (!Array.isArray(db.photos)) db.photos = [];
+      if (!Array.isArray(db.users)) db.users = seedDB().users;
+      if (!Array.isArray(db.students)) db.students = [];
+      if (!Array.isArray(db.applications)) db.applications = [];
+      if (!Array.isArray(db.notices)) db.notices = [];
+      // Older demo data has no guardian account: add the demo one so the
+      // guardian panel can be opened (linked to the sample student).
+      let migrated = false;
+      if (!db.users.some(u => u.role === 'guardian')) {
+        db.users.push({ id: 'u5', username: 'guardian', password: 'guardian123',
+          role: 'guardian', name: 'নমুনা অভিভাবক', phone: '',
+          studentIds: db.students.some(s => s.id === 'st1') ? ['st1'] : [] });
+        migrated = true;
+      }
+      for (const u of db.users)
+        if (u.role === 'guardian' && !Array.isArray(u.studentIds)) { u.studentIds = []; migrated = true; }
+      if (migrated) saveDB(db);
       // Remove duplicate photos (same image saved twice) so each shows once.
       const seen = new Set();
       const before = db.photos.length;
@@ -122,7 +139,8 @@ function session() {
   catch (e) { console.warn('session parse failed', e); return null; }
 }
 function setSession(u) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: u.id, role: u.role, name: u.name, username: u.username, studentId: u.studentId || '' }));
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: u.id, role: u.role, name: u.name, username: u.username,
+    studentId: u.studentId || '', phone: u.phone || '', studentIds: Array.isArray(u.studentIds) ? u.studentIds : [] }));
 }
 function logout() { localStorage.removeItem(SESSION_KEY); location.href = 'index.html'; }
 // Guard runs before panel content renders.
@@ -131,7 +149,7 @@ function logout() { localStorage.removeItem(SESSION_KEY); location.href = 'index
 function guard(role) {
   const s = session();
   if (!s || s.role !== role) {
-    const paths = { admin: 'adminj/', teacher: 'shikkhokj/', student: 'login.html?role=student' };
+    const paths = { admin: 'adminj/', teacher: 'shikkhokj/', student: 'login.html?role=student', guardian: 'login.html?role=guardian' };
     location.replace(paths[role] || 'login.html');
     return null;
   }

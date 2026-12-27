@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>অভিভাবক প্যানেল — জামিয়া কুরআনিয়া ইমদাদিয়া</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261227-guardian">
+<script src="js/store.js?v=20261227-guardian"></script>
+<script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
+</head>
+<body>
+<div class="panel" style="max-width:640px">
+  <div class="topbar"><h1>অভিভাবক প্যানেল</h1>
+    <span><span class="tag" id="who"></span>
+    <a class="btn small ghost" href="index.html">হোম</a>
+    <button class="btn small ghost" onclick="logout()">লগআউট</button></span></div>
+  <p class="note" style="text-align:left">আসসালামু আলাইকুম। আপনার ছাত্রদের তথ্য এখানে দেখা যাবে।</p>
+  <h3>আমার ছাত্র</h3>
+  <div id="students"></div>
+  <div id="appsWrap" class="hidden">
+    <h3>ভর্তি আবেদনের অবস্থা</h3>
+    <div id="apps"></div>
+  </div>
+  <h3>নোটিশ</h3>
+  <div id="notices"></div>
+  <h3>পাসওয়ার্ড বদলান</h3>
+  <form id="passForm">
+    <label>নতুন পাসওয়ার্ড</label><input name="password" type="password" required>
+    <p class="row"><button class="btn small ghost">পাসওয়ার্ড সেভ</button></p>
+  </form>
+</div>
+<script>
+let db = loadDB();
+const me = session();
+document.getElementById('who').textContent = me?.name || '';
+function myUser() { return db.users.find(u => u.id === me.userId); }
+function row(label, value) {
+  return value ? `<dt>${label}</dt><dd>${esc(value)}</dd>` : '';
+}
+function studentCard(st) {
+  return `<div class="card guardian-card">${st.photo ? `<img class="app-photo" src="${esc(st.photo)}" alt="ছাত্রের ছবি">` : ''}
+    <b>${esc(st.name)}</b> <span class="tag">${esc(st.status || '')}</span>
+    <dl class="detail">
+      ${row('বিভাগ', st.className)}
+      ${row('জন্মতারিখ', st.dob)}
+      ${row('রক্তের গ্রুপ', st.blood)}
+      ${row('বাবা', st.father)}
+      ${row('মা', st.mother)}
+      ${row('অভিভাবক', st.guardian + (st.relation ? ' (' + st.relation + ')' : ''))}
+      ${row('মোবাইল', st.phone)}
+      ${row('বর্তমান ঠিকানা', st.presentAddress || st.address)}
+      ${row('স্থায়ী ঠিকানা', st.permanentAddress)}
+      ${row('আগের মাদ্রাসা', st.prev)}
+      ${row('আগের শ্রেণী', st.prevClass)}
+      ${row('ছাত্রের আপডেট', st.update)}
+      ${row('নোট', st.note)}
+    </dl></div>`;
+}
+function render() {
+  const u = myUser();
+  const ids = (u && Array.isArray(u.studentIds)) ? u.studentIds : [];
+  const mine = db.students.filter(st => ids.includes(st.id));
+  document.getElementById('students').innerHTML = mine.length
+    ? mine.map(studentCard).join('')
+    : '<div class="card">এখনো কোনো ছাত্র আপনার আইডির সাথে যুক্ত হয়নি। দফতরে যোগাযোগ করুন।</div>';
+  // Admission applications sent with this guardian's mobile number.
+  const phone = u && u.phone ? String(u.phone).trim() : '';
+  const apps = phone ? db.applications.filter(a => String(a.phone || '').trim() === phone) : [];
+  document.getElementById('appsWrap').classList.toggle('hidden', !apps.length);
+  document.getElementById('apps').innerHTML = apps.map(a =>
+    `<div class="card"><b>${esc(a.name)}</b> <span class="tag">${esc(a.status)}</span>
+     <p>${esc(a.className)} · অভিভাবক: ${esc(a.guardian)}</p></div>`).join('');
+  document.getElementById('notices').innerHTML = db.notices.length
+    ? db.notices.map(n => `<div class="card"><b>${esc(n.title)}</b><p>${esc(n.body)}</p></div>`).join('')
+    : '<p>নোটিশ নেই।</p>';
+}
+document.getElementById('passForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const u = myUser(); if (!u) return;
+  u.password = String(new FormData(e.target).get('password'));
+  saveDB(db); db = loadDB(); e.target.reset();
+  toast('পাসওয়ার্ড বদলেছে ✔');
+});
+render();
+</script>
+</body></html>

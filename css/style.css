@@ -125,3 +125,9 @@ a:active,button:active{outline:none}
 #form input:disabled,#form select:disabled{
   background-color:#eef5f0;color:#111;opacity:1;-webkit-text-fill-color:#111;cursor:not-allowed}
 #form .check.same-addr,#form .pledge .check{margin-top:14px}
+
+/* Guardian panel: student detail rows */
+.guardian-card .detail{display:grid;grid-template-columns:132px 1fr;gap:6px 12px;margin-top:10px;font-size:15px;line-height:1.4;text-align:left}
+.guardian-card .detail dt{color:var(--green);font-weight:700}
+.guardian-card .detail dd{margin:0;color:#111111}
+@media(max-width:420px){.guardian-card .detail{grid-template-columns:104px 1fr}}
