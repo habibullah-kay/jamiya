@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261227-guardian">
-<script src="js/store.js?v=20261227-login1234"></script>
+<script src="js/store.js?v=20261227-supabase-live"></script>
 <script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
 </head>
 <body>
@@ -75,11 +75,14 @@ function render() {
     ? db.notices.map(n => `<div class="card"><b>${esc(n.title)}</b><p>${esc(n.body)}</p></div>`).join('')
     : '<p>নোটিশ নেই।</p>';
 }
-document.getElementById('passForm').addEventListener('submit', e => {
+document.getElementById('passForm').addEventListener('submit', async e => {
   e.preventDefault();
   const u = myUser(); if (!u) return;
-  u.password = String(new FormData(e.target).get('password'));
-  saveDB(db); db = loadDB(); e.target.reset();
+  const pw = String(new FormData(e.target).get('password'));
+  try { await changePassword(pw); }
+  catch (err) { toast('সার্ভারে সেভ হয়নি, আবার চেষ্টা করুন'); return; }
+  if (!serverEnabled()) { u.password = pw; saveDB(db); db = loadDB(); }
+  e.target.reset();
   toast('পাসওয়ার্ড বদলেছে ✔');
 });
 render();

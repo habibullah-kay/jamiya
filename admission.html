@@ -74,7 +74,7 @@
 <div id="done" class="card hidden" style="margin-top:18px"></div>
 </main>
 <footer><b>জামিয়া কুরআনিয়া ইমদাদিয়া</b><br>দফতর: ০১৩৪২৭৩৯৭৩৫</footer>
-<script src="js/store.js?v=20261227-login1234"></script>
+<script src="js/store.js?v=20261227-supabase-live"></script>
 <script src="js/bd-address.js?v=20261227-dropdown"></script>
 <script>
 const db = loadDB();
@@ -199,7 +199,7 @@ photoInput.addEventListener('change', () => {
   img.onerror = () => { clearPhoto(); photoHint.textContent = 'ছবিটা পড়া যায়নি, অন্য ছবি দিন।'; URL.revokeObjectURL(url); };
   img.src = url;
 });
-document.getElementById('form').addEventListener('submit', e => {
+document.getElementById('form').addEventListener('submit', async e => {
   e.preventDefault();
   if (!pledgeCheck.checked) { pledgeCheck.focus(); return; }
   const f = new FormData(e.target);
@@ -216,6 +216,23 @@ document.getElementById('form').addEventListener('submit', e => {
   app.address = app.presentAddress;
   app.photo = photoData;
   app.pledge = true;
+  if (serverEnabled()) {
+    const done = document.getElementById('done');
+    try {
+      const savedId = await submitApplication(app);
+      done.classList.remove('hidden');
+      done.innerHTML = savedId
+        ? `<b>আবেদন জমা হয়েছে ✔</b><p>ছাত্র: ${esc(app.name)} · ${esc(app.className)}</p>
+           <p>দফতর থেকে যোগাযোগ করা হবে। ভর্তি সম্পন্ন হলে অভিভাবকের ইউজার আইডি ও পাসওয়ার্ড দেওয়া হবে।</p>`
+        : '<b>জমা হয়নি, আবার চেষ্টা করুন।</b>';
+      if (savedId) { e.target.reset(); clearPhoto(); syncAddress(); syncSubmit(); }
+    } catch (err) {
+      done.classList.remove('hidden');
+      done.innerHTML = '<b>জমা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</b>';
+    }
+    done.scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
   db.applications.unshift(app);
   try { saveDB(db); } catch (err) {
     db.applications.shift();

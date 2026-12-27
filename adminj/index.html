@@ -19,12 +19,23 @@
   <p class="note" id="err" style="color:#b42318;text-align:left"></p>
 </form>
 </main>
-<script src="../js/store.js?v=20261227-login1234"></script>
+<script src="../js/store.js?v=20261227-supabase-live"></script>
 <script>
 if (session()?.role === 'admin') location.replace('../admin.html');
-document.getElementById('form').addEventListener('submit', e => {
+document.getElementById('form').addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);
+  if (serverEnabled()) {
+    try {
+      const u = await serverLogin('admin', String(f.get('username')).trim(),
+        String(f.get('password')));
+      if (!u) { document.getElementById('err').textContent = 'আইডি বা পাসওয়ার্ড মেলেনি।'; return; }
+      location.href = '../admin.html'; return;
+    } catch (err) {
+      document.getElementById('err').textContent = 'সার্ভারে যোগাযোগ হয়নি, আবার চেষ্টা করুন।';
+      return;
+    }
+  }
   const u = loadDB().users.find(x => x.username === String(f.get('username')).trim()
     && x.password === String(f.get('password')) && x.role === 'admin');
   if (!u) {

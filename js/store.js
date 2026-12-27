@@ -1,5 +1,11 @@
-// Demo store: browser localStorage. Production needs a real backend
-// (auth + database + row-level permissions) before real student data.
+// Store: Supabase server when configured below (real data, shared across
+// phones); browser localStorage is only a cache / offline fallback.
+// Free Supabase project "jamiya" (setup: supabase-setup.sql, see README).
+// Anon key is public by design; row access is controlled by the SQL
+// functions + RLS. Never put the service_role key here.
+const SUPABASE_URL = 'https://acxgtqmpcpzrpvsoubkr.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjeGd0cW1wY3B6cnB2c291YmtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMzU0MzUsImV4cCI6MjExMzkxMTQzNX0.AfI1MeL6vqwyZkH3a_BpbMUhtdeyhUsMLpOUkJVU85k';
+const serverEnabled = () => !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 const DB_KEY = 'jamiyaDBv1';
 const SESSION_KEY = 'jamiyaSession';
 
@@ -96,6 +102,7 @@ function loadDB() {
       if (!Array.isArray(db.students)) db.students = [];
       if (!Array.isArray(db.applications)) db.applications = [];
       if (!Array.isArray(db.notices)) db.notices = [];
+      if (serverEnabled()) return db; // server data is authoritative
       // Older demo data has no guardian account: add the demo one so the
       // guardian panel can be opened (linked to the sample student).
       let migrated = false;
@@ -148,7 +155,100 @@ function loadDB() {
   saveDB(db);
   return db;
 }
-function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+let serverSaveChain = Promise.resolve();
+let serverDirty = false;
+function cacheDB(db) {
+  const copy = JSON.parse(JSON.stringify(db));
+  if (serverEnabled() && Array.isArray(copy.users))
+    for (const u of copy.users) delete u.password;
+  localStorage.setItem(DB_KEY, JSON.stringify(copy));
+}
+function saveDB(db) {
+  cacheDB(db);
+  if (!serverEnabled()) return;
+  const s = session();
+  if (!s || !s.token || s.role !== 'admin') return;
+  serverDirty = true;
+  const snapshot = JSON.parse(JSON.stringify(db));
+  serverSaveChain = serverSaveChain.then(async () => {
+    try {
+      await rpc('jamiya_save', { p_token: s.token,
+        p_public: pickPublic(snapshot), p_private: pickPrivate(snapshot),
+        p_users: snapshot.users || [] });
+      serverDirty = false;
+    } catch (e) {
+      console.warn('server save failed', e);
+      toast('সার্ভারে সেভ হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন');
+    }
+  });
+}
+function pickPublic(db) {
+  return { settings: db.settings, sections: db.sections, fees: db.fees,
+    notices: db.notices, photos: db.photos || [], content: db.content };
+}
+function pickPrivate(db) {
+  return { students: db.students || [], applications: db.applications || [],
+    users: (db.users || []).map(u => { const c = { ...u }; delete c.password; return c; }) };
+}
+async function rpc(name, args) {
+  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY,
+      Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json' },
+    body: JSON.stringify(args || {})
+  });
+  if (!r.ok) throw new Error(name + ' ' + r.status);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+// Pull fresh server data into the cache; reload once if it changed so the
+// synchronous page code renders server data. Forms are not reloaded.
+async function syncFromServer() {
+  if (!serverEnabled() || serverDirty) return;
+  try {
+    const s = session();
+    const state = (s && s.token)
+      ? await rpc('jamiya_state', { p_token: s.token })
+      : await rpc('jamiya_public', {});
+    if (!state) return;
+    const cur = loadDB();
+    const merged = { ...cur, ...state };
+    if (!s || !s.token) { // public only: keep local private cache untouched
+      Object.assign(merged, pickPublic(state));
+      merged.students = cur.students; merged.applications = cur.applications;
+      merged.users = cur.users;
+    }
+    // Normalize like loadDB() does, else empty server content would
+    // differ from local defaults on every sync and reload forever.
+    merged.content = Object.assign(defaultContent(), merged.content || {});
+    merged.settings = Object.assign(seedDB().settings, merged.settings || {});
+    for (const k of ['sections', 'fees', 'notices', 'photos', 'students', 'applications', 'users'])
+      if (!Array.isArray(merged[k])) merged[k] = cur[k] || [];
+    const before = JSON.stringify(cur), after = JSON.stringify(merged);
+    if (before === after) return;
+    cacheDB(merged);
+    if (!/admission\.html|login\.html/.test(location.pathname)) location.reload();
+  } catch (e) { console.warn('server sync failed', e); }
+}
+if (typeof window !== 'undefined')
+  window.addEventListener('load', () => setTimeout(syncFromServer, 50));
+async function serverLogin(role, username, password) {
+  const res = await rpc('jamiya_login',
+    { p_role: role || '', p_username: username, p_password: password });
+  if (!res || !res.token) return null;
+  if (res.state) cacheDB({ ...loadDB(), ...res.state });
+  setSession({ ...res.user, token: res.token });
+  return res.user;
+}
+async function submitApplication(app) {
+  return rpc('jamiya_submit_application', { p_app: app });
+}
+async function changePassword(password) {
+  const s = session();
+  if (serverEnabled() && s && s.token)
+    await rpc('jamiya_change_password', { p_token: s.token, p_password: password });
+}
 function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -165,9 +265,14 @@ function session() {
 }
 function setSession(u) {
   localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: u.id, role: u.role, name: u.name, username: u.username,
-    phone: u.phone || '', studentIds: Array.isArray(u.studentIds) ? u.studentIds : [] }));
+    phone: u.phone || '', token: u.token || '',
+    studentIds: Array.isArray(u.studentIds) ? u.studentIds : [] }));
 }
-function logout() { localStorage.removeItem(SESSION_KEY); location.href = 'index.html'; }
+function logout() {
+  const s = session();
+  if (serverEnabled() && s && s.token) rpc('jamiya_logout', { p_token: s.token }).catch(() => {});
+  localStorage.removeItem(SESSION_KEY); location.href = 'index.html';
+}
 // Guard runs before panel content renders.
 // Hidden login paths: admin -> /adminj , teacher -> /shikkhokj
 // (no admin/teacher login option on the home page).
