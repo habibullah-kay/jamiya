@@ -17,7 +17,7 @@ function seedDB() {
       address: 'আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ',
       phone: '০১৩৪২৭৩৯৭৩৫',
       badge: 'আবেদন চলছে',
-      notice: 'ভর্তি আবেদন গ্রহণ করা হচ্ছে। আবেদনের আগে শর্তসমূহ মিলিয়ে নিন।'
+      notice: 'ভর্তি আবেদন গ্রহণ করা হচ্ছে। আবেদনের আগে জামিয়া পরিচিতি দেখে নিন।'
     },
     sections: [
       { id: 's1', name: 'নূরানী বিভাগ', points: ['বয়সসীমা এডমিন থেকে', 'সহজ বাংলা পড়তে পারা', 'আরবী হরফ চিনতে পারা'] },
@@ -59,7 +59,15 @@ function defaultContent() {
     intro: 'কুরআন ও সুন্নাহর আলোকে দ্বীনি শিক্ষা ও সুন্দর চরিত্র গঠনের একটি প্রতিষ্ঠান। (নমুনা লেখা — এডমিন থেকে বদলানো যাবে)',
     admKicker: 'নতুন দাখেলা · শিক্ষাবর্ষ',
     admTitle: 'আলহামদুলিল্লাহ, আবেদন গ্রহণ করা হচ্ছে',
-    admText: 'দাখেলার শর্তসমূহ মিলিয়ে নিন।',
+    admText: 'জামিয়া পরিচিতি দেখে আবেদন করুন।',
+    profileIntro: 'জামিয়া কুরআনিয়া ইমদাদিয়া (আলীগঞ্জ মাদ্রাসা) নারায়ণগঞ্জ জেলার ফতুল্লা থানাধীন আলীগঞ্জে ডি এন রোডের পাশে, বুড়িগঙ্গা নদীর তীরে মনোরম পরিবেশে অবস্থিত। সম্পূর্ণ বেসরকারি খালেছ দ্বীনি শিক্ষা প্রতিষ্ঠানটি জামিয়া রাব্বানিয়া আরাবিয়ার আদলে পরিচালিত; ছাত্রদের তালিম-তরবিয়াতে উন্নতি সাধনই এর মূল লক্ষ্য।',
+    profilePoints: [
+      'প্রতিষ্ঠা: ১৯৭৪ খ্রিষ্টাব্দে মরহুম হাজী আব্দুল মতিন (তোতা হাজী) রহ. প্রতিষ্ঠা করেন।',
+      'নেতৃত্ব: পুনঃপ্রতিষ্ঠাতা সভাপতি আলহাজ্ব কাউসার আহমাদ পলাশ সাহেব; শাইখুল হাদিস আরেফ বিল্লাহ আল্লামা মুফতি আব্দুল গফফার সাহেব; মহাপরিচালক আরেফ বিল্লাহ মুফতি নজরুল ইসলাম ভাসানী সাহেব; মুহতামিম হাফেজ মাওলানা মুফতি শহীদুল ইসলাম রাব্বানী সাহেব।',
+      'শিক্ষা পদ্ধতি: দারুল উলুম দেওবন্দের শিক্ষা সিলেবাসের আলোকে এবং বেফাকুল মাদারিসিল আরাবিয়া বাংলাদেশ প্রণীত সিলেবাস অনুযায়ী পাঠদান।',
+      'বিভাগ: মক্তব ও নাজেরা, হিফজ ও রিভিশন এবং কিতাব বিভাগ।',
+      'বৈশিষ্ট্য: তালিম-তরবিয়াত ও ইসলাহী মজলিস, ছাত্র পাঠাগার ও সমৃদ্ধ মাকতাবা, দাওয়াত ও তাবলীগের ব্যবস্থা রয়েছে। গোরাবা ফান্ড থেকে গরিব ছাত্রদের ফ্রি খানা, চিকিৎসা ও সার্বিক সহযোগিতা করা হয়।'
+    ],
     conditions: [
       'দাখেলা সংক্রান্ত দায়িত্ব অভিভাবক নিজে পালন করবেন।',
       'মাদ্রাসার নেসাব ও নিয়ম সম্পর্কে ধারণা নিয়ে আবেদন করুন।',
@@ -81,13 +89,32 @@ function defaultContent() {
     ],
     disciplineNote: 'শৃঙ্খলার ব্যাপারে মাদ্রাসা কর্তৃপক্ষের সিদ্ধান্তই চূড়ান্ত।',
     successTitle: 'বিগত বছরের সফলতা',
-    successText: 'নমুনা লেখা — আসল সফলতা এডমিন প্যানেল থেকে বসানো যাবে।',
+    successText: 'বেফাক বোর্ডের কেন্দ্রীয় পরীক্ষায় জামিয়ার ছাত্ররা ধারাবাহিকভাবে মেধা তালিকায় স্থান লাভ করে আসছে।',
     success: [
-      'নমুনা বছর — পরীক্ষার ফলাফল এডমিন থেকে',
-      'নমুনা বছর — হিফজ সমাপ্তির তথ্য এডমিন থেকে',
-      'নমুনা বছর — প্রতিযোগিতা / বিশেষ অর্জন এডমিন থেকে'
+      '২০২৪ সালে ৪৩ জন, ২০২৫ সালে ৩৫ জন ও ২০২৬ সালে ৩৩ জন মেধা তালিকায় স্থান লাভ করেছে।',
+      'হিফজ বিভাগে ১ম, ২য় ও ৩য় স্থান এবং মুতাওয়াসসিতায় ২য়, ৫ম ও ৯ম স্থান রয়েছে।',
+      'ইবতেদাইয়ায় ১০ম, ১৪তম ও ১৫তম স্থান রয়েছে।'
     ]
   };
+}
+
+function normalizeContent(content) {
+  const d = defaultContent();
+  const c = Object.assign({}, d, content || {});
+  // Replace only the old sample/conditions wording; admin edits stay.
+  if (c.admText === 'দাখেলার শর্তসমূহ মিলিয়ে নিন।') c.admText = d.admText;
+  if (String(c.successText || '').startsWith('নমুনা লেখা')) {
+    c.successTitle = d.successTitle; c.successText = d.successText; c.success = d.success;
+  }
+  for (const k of ['conditions', 'profilePoints', 'discipline', 'success'])
+    if (!Array.isArray(c[k])) c[k] = d[k];
+  return c;
+}
+function normalizeSettings(settings) {
+  const s = Object.assign(seedDB().settings, settings || {});
+  if (s.notice === 'ভর্তি আবেদন গ্রহণ করা হচ্ছে। আবেদনের আগে শর্তসমূহ মিলিয়ে নিন।')
+    s.notice = seedDB().settings.notice;
+  return s;
 }
 
 function loadDB() {
@@ -96,8 +123,8 @@ function loadDB() {
     if (raw) {
       const db = JSON.parse(raw);
       // Migrate older demo data: fill in new home content defaults.
-      db.content = Object.assign(defaultContent(), db.content || {});
-      db.settings = Object.assign(seedDB().settings, db.settings || {});
+      db.content = normalizeContent(db.content);
+      db.settings = normalizeSettings(db.settings);
       if (!Array.isArray(db.photos)) db.photos = [];
       if (!Array.isArray(db.users)) db.users = seedDB().users;
       if (!Array.isArray(db.students)) db.students = [];
@@ -106,7 +133,7 @@ function loadDB() {
       if (!Array.isArray(db.sections)) db.sections = [];
       if (!Array.isArray(db.fees)) db.fees = [];
       for (const x of db.sections) if (!Array.isArray(x.points)) x.points = [];
-      for (const k of ['conditions', 'discipline', 'success'])
+      for (const k of ['conditions', 'profilePoints', 'discipline', 'success'])
         if (!Array.isArray(db.content[k])) db.content[k] = [];
       if (serverEnabled()) return db; // server data is authoritative
       // Older demo data has no guardian account: add the demo one so the
@@ -305,8 +332,8 @@ async function syncFromServer() {
     }
     // Normalize like loadDB() does, else empty server content would
     // differ from local defaults on every sync and reload forever.
-    merged.content = Object.assign(defaultContent(), merged.content || {});
-    merged.settings = Object.assign(seedDB().settings, merged.settings || {});
+    merged.content = normalizeContent(merged.content);
+    merged.settings = normalizeSettings(merged.settings);
     for (const k of ['sections', 'fees', 'notices', 'photos', 'students', 'applications', 'users'])
       if (!Array.isArray(merged[k])) merged[k] = cur[k] || [];
     const before = JSON.stringify(cur), after = JSON.stringify(merged);

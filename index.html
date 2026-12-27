@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261227-review1">
-<link rel="stylesheet" href="css/home.css?v=20261227-review1">
+<link rel="stylesheet" href="css/home.css?v=20261227-profile">
 </head>
 <body>
 <div class="sticky-head">
@@ -20,7 +20,7 @@
   <a class="guardian" href="login.html?role=guardian">অভিভাবক প্রবেশ</a>
 </header>
 <nav class="menu" aria-label="মেনু">
-  <a href="#conditions">শর্তসমূহ</a>
+  <a href="#profile">পরিচিতি</a>
   <a href="#year">শিক্ষাবর্ষ</a>
   <a href="#rules">নিয়মাবলী</a>
   <a href="#contact">যোগাযোগ</a>
@@ -50,36 +50,10 @@
   </section>
   <p class="demo-line"><span class="demo">নমুনা ডেটা — এডমিন থেকে এডিট করা যাবে</span></p>
   <div id="notices"></div>
-  <h2 class="section-title" id="conditions">দাখেলার শর্তসমূহ</h2>
-  <section class="panel-card">
-    <h3>১. বয়স সীমা যাচাই</h3>
-    <label>ছাত্রের জন্মতারিখ</label>
-    <div class="dob">
-      <select id="dobDay" aria-label="দিন"></select>
-      <select id="dobMonth" aria-label="মাস"></select>
-      <select id="dobYear" aria-label="বছর"></select>
-    </div>
-    <label>ছাত্রের বর্তমান শিক্ষাগত অবস্থা</label>
-    <div class="pills" id="statusPills">
-      <button type="button" class="on">হাফেজ</button>
-      <button type="button">গায়রে হাফেজ</button>
-    </div>
-    <p class="age-out" id="ageOut"></p>
-  </section>
-  <section class="panel-card">
-    <h3>২. দাখেলার আবেদন সংক্রান্ত</h3>
-    <ol id="cConditions"></ol>
-    <p class="card-sub">শ্রেণীভিত্তিক বয়সসীমা ও যোগ্যতা <span>(নমুনা — এডমিন থেকে বদলানো যাবে)</span></p>
-    <div class="grid" id="sections"></div>
-  </section>
-  <section class="panel-card">
-    <h3>৩. দাখেলার সময় ব্যয়</h3>
-    <table><thead><tr><th>দাখেলার সময় ব্যয়ের বিবরণ</th><th>পরিমাণ</th></tr></thead>
-    <tbody id="fees"></tbody></table>
-  </section>
-  <section class="panel-card">
-    <h3>৪. প্রয়োজনীয় সামান</h3>
-    <div class="green-box" id="cItems"></div>
+  <h2 class="section-title" id="profile">জামিয়া পরিচিতি</h2>
+  <section class="panel-card profile-card">
+    <p id="cProfileIntro"></p>
+    <ul class="profile-list" id="cProfilePoints"></ul>
   </section>
   <section id="year" class="year">
     <p class="year-kicker">শিক্ষাবর্ষ</p>
@@ -156,8 +130,8 @@
 <div class="lightbox hidden" id="lightbox" role="dialog" aria-label="বড় ছবি">
   <figure><img id="lightImg" alt=""><figcaption id="lightCap"></figcaption></figure>
 </div>
-<script src="js/store.js?v=20261227-review1"></script>
-<script src="js/public.js?v=20261227-review1"></script>
+<script src="js/store.js?v=20261227-profile"></script>
+<script src="js/public.js?v=20261227-profile"></script>
 <script src="js/anim.js?v=20261227-review1"></script>
 </body>
 </html>
