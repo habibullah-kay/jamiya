@@ -28,11 +28,12 @@ function seedDB() {
     notices: [
       { id: 'n1', title: 'নতুন ভর্তি', body: 'নমুনা নোটিশ — এডমিন প্যানেল থেকে বদলানো যাবে।' }
     ],
+    // Demo login for every login page (admin / teacher / guardian):
+    // user ID 1234, password 1234. Role decides which panel opens.
     users: [
-      { id: 'u1', username: 'admin', password: 'admin123', role: 'admin', name: 'প্রধান এডমিন' },
-      { id: 'u2', username: 'admin2', password: 'admin123', role: 'admin', name: 'দ্বিতীয় এডমিন (নমুনা)' },
-      { id: 'u3', username: 'teacher', password: 'teacher123', role: 'teacher', name: 'নমুনা শিক্ষক' },
-      { id: 'u5', username: 'guardian', password: 'guardian123', role: 'guardian', name: 'নমুনা অভিভাবক', phone: '', studentIds: ['st1'] }
+      { id: 'u1', username: '1234', password: '1234', role: 'admin', name: 'প্রধান এডমিন' },
+      { id: 'u3', username: '1234', password: '1234', role: 'teacher', name: 'নমুনা শিক্ষক' },
+      { id: 'u5', username: '1234', password: '1234', role: 'guardian', name: 'নমুনা অভিভাবক', phone: '', studentIds: ['st1'] }
     ],
     students: [
       { id: 'st1', name: 'নমুনা ছাত্র', className: 'হিফজ বিভাগ', guardian: 'নমুনা অভিভাবক', phone: '', address: '', dob: '', status: 'ভর্তি সম্পন্ন', note: 'নমুনা ডেটা', update: '' }
@@ -103,9 +104,30 @@ function loadDB() {
       db.users = db.users.filter(u => u.role !== 'student');
       if (db.users.length !== userCount) migrated = true;
       if (!db.users.some(u => u.role === 'guardian')) {
-        db.users.push({ id: 'u5', username: 'guardian', password: 'guardian123',
+        db.users.push({ id: 'u5', username: '1234', password: '1234',
           role: 'guardian', name: 'নমুনা অভিভাবক', phone: '',
           studentIds: db.students.some(s => s.id === 'st1') ? ['st1'] : [] });
+        migrated = true;
+      }
+      // Demo login is now 1234 / 1234 on every login page. Convert the
+      // old demo accounts in existing browser data once; after that,
+      // password changes or deletions in the panel stay as they are.
+      if (!db.demoLogin1234) {
+        db.users = db.users.filter(u =>
+          !(u.username === 'admin2' && u.password === 'admin123' && u.role === 'admin'));
+        const demoLogins = [
+          { id: 'u1', role: 'admin', name: 'প্রধান এডমিন' },
+          { id: 'u3', role: 'teacher', name: 'নমুনা শিক্ষক' },
+          { id: 'u5', role: 'guardian', name: 'নমুনা অভিভাবক', phone: '',
+            studentIds: db.students.some(s => s.id === 'st1') ? ['st1'] : [] }
+        ];
+        for (const demo of demoLogins) {
+          if (db.users.some(u => u.username === '1234' && u.role === demo.role)) continue;
+          const legacy = db.users.find(u => u.id === demo.id && u.role === demo.role);
+          if (legacy) { legacy.username = '1234'; legacy.password = '1234'; }
+          else db.users.push(Object.assign({}, demo, { username: '1234', password: '1234' }));
+        }
+        db.demoLogin1234 = true;
         migrated = true;
       }
       for (const u of db.users)
