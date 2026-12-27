@@ -147,7 +147,7 @@ function render() {
       <label>ছবির নিচের লেখা (ইচ্ছা হলে)</label>
       <input name="caption" placeholder="যেমন: মাদ্রাসা প্রাঙ্গণ">
       <p class="row"><button class="btn small">ছবি যোগ করুন</button></p>
-      <p class="meta">ছবি ছোট করে সেভ হয়, হোম পেজে “মাদ্রাসার ছবি” অংশে দেখাবে। ডেমো মোডে ছবি এই ব্রাউজারেই থাকে।</p>
+      <p class="meta">ছবি ছোট করে সেভ হয়, হোম পেজে “মাদ্রাসার ছবি” অংশে দেখাবে। ছবি সার্ভারে সেভ হয়।</p>
     </form>
     <form id="photoUrlForm" class="form-card">
       <label>অথবা ছবির লিংক (URL)</label>
