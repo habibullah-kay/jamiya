@@ -86,3 +86,13 @@ body.admin-page{background:#f7fbf8;color:#111;font-family:'Tiro Bangla',serif;li
 .photo-admin figcaption{padding:8px 10px 2px;font-size:14px;color:#222;min-height:20px}
 .photo-admin .row{padding:4px 10px 0;flex-wrap:wrap}
 .admin-page input[type=file]{padding:10px}
+
+/* Full admission-form edit inside application/student cards */
+.edit-record{margin-top:16px;border-top:2px solid #d9b45b;padding-top:6px}
+.edit-sec{color:#14532d;font-size:17px;margin:18px 0 2px}
+.edit-photo{display:flex;gap:14px;align-items:flex-start;margin-top:10px}
+.edit-photo img{width:96px;height:112px;object-fit:cover;border:1px solid #cfe3d6;border-radius:12px;background:#eef6f0}
+.edit-photo>div{flex:1;min-width:0}
+.edit-check{display:flex;gap:9px;align-items:flex-start;color:#111;font-size:15px;margin-top:14px;cursor:pointer}
+.edit-check input[type=checkbox]{width:22px;height:22px;flex:0 0 22px;margin-top:2px;padding:0;accent-color:#1b6b45}
+@media(max-width:560px){.edit-photo{flex-direction:column}.edit-photo img{width:84px;height:98px}}

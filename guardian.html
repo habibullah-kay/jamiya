@@ -95,10 +95,12 @@ function studentCard(st) {
       ${row('বিভাগ', st.className)}
       ${row('জামাত', st.jamat)}
       ${row('ধার্য বেতন', st.monthlyFee ? feeMoney(st.monthlyFee) + ' / মাস' : '')}
+      ${row('ইংরেজি নাম', st.nameEn)}
       ${row('জন্মতারিখ', st.dob)}
+      ${row('জন্ম নিবন্ধন', st.birthReg)}
       ${row('রক্তের গ্রুপ', st.blood)}
-      ${row('বাবা', st.father)}
-      ${row('মা', st.mother)}
+      ${row('বাবা', (st.father || '') + (st.fatherPhone ? ' (' + st.fatherPhone + ')' : ''))}
+      ${row('মা', (st.mother || '') + (st.motherPhone ? ' (' + st.motherPhone + ')' : ''))}
       ${row('অভিভাবক', st.guardian + (st.relation ? ' (' + st.relation + ')' : ''))}
       ${row('মোবাইল', st.phone)}
       ${row('বর্তমান ঠিকানা', st.presentAddress || st.address)}

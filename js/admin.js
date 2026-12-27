@@ -161,15 +161,19 @@ function render() {
     ? db.applications.map(a => `<div class="card">${a.photo ? `<img class="app-photo" src="${esc(a.photo)}" alt="ছাত্রের ছবি">` : ''}<b>${esc(a.name)}</b>
         <span class="${tagClass(a.status)}">${esc(a.status)}</span>
         <p class="meta">${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p>
+        ${a.nameEn ? `<p class="meta">ইংরেজি নাম: ${esc(a.nameEn)}</p>` : ''}
         ${a.father || a.mother ? `<p class="meta">বাবা: ${esc(a.father || '')}${a.fatherPhone ? ' (' + esc(a.fatherPhone) + ')' : ''} · মা: ${esc(a.mother || '')}${a.motherPhone ? ' (' + esc(a.motherPhone) + ')' : ''}</p>` : ''}
-        ${a.dob ? `<p class="meta">জন্মতারিখ: ${esc(a.dob)}${a.blood ? ' · রক্তের গ্রুপ: ' + esc(a.blood) : ''}</p>` : ''}
+        ${a.relation ? `<p class="meta">অভিভাবকের সম্পর্ক: ${esc(a.relation)}</p>` : ''}
+        ${a.dob || a.birthReg ? `<p class="meta">জন্মতারিখ: ${esc(a.dob || '')}${a.birthReg ? ' · জন্ম নিবন্ধন: ' + esc(a.birthReg) : ''}${a.blood ? ' · রক্তের গ্রুপ: ' + esc(a.blood) : ''}</p>` : ''}
         ${a.presentAddress || a.address ? `<p class="meta">বর্তমান ঠিকানা: ${esc(a.presentAddress || a.address)}</p>` : ''}
         ${a.permanentAddress ? `<p class="meta">স্থায়ী ঠিকানা: ${esc(a.permanentAddress)}</p>` : ''}
         ${a.prev || a.prevClass ? `<p class="meta">আগে: ${esc(a.prev || '')}${a.prevClass ? ' · ' + esc(a.prevClass) : ''}</p>` : ''}
         ${a.jamat || a.monthlyFee ? `<p class="meta">জামাত: ${esc(a.jamat || '')}${a.monthlyFee ? ' · ধার্য বেতন: ' + taka(a.monthlyFee) + ' / মাস' : ''}</p>` : ''}
+        <div class="row"><button class="btn small ghost" onclick="startEditRecord('application','${a.id}')">সব তথ্য এডিট</button></div>
+        ${isEditing('application', a.id) ? editRecordForm('application', a) : ''}
         ${a.status === 'নতুন আবেদন' ? `<div class="form-grid">
-          <div><label>জামাতের নাম</label><input id="jamat-${a.id}" placeholder="জামাতের নাম লিখুন"></div>
-          <div><label>ধার্য বেতন (টাকা / মাস)</label><input id="fee-${a.id}" type="number" inputmode="decimal" min="1" step="0.01" placeholder="যেমন: 1500"></div>
+          <div><label>জামাতের নাম</label><input id="jamat-${a.id}" value="${esc(a.jamat || '')}" placeholder="জামাতের নাম লিখুন"></div>
+          <div><label>ধার্য বেতন (টাকা / মাস)</label><input id="fee-${a.id}" type="number" inputmode="decimal" min="1" step="0.01" value="${esc(a.monthlyFee || '')}" placeholder="যেমন: 1500"></div>
           </div>
           <div class="row">
           <button class="btn small" onclick="approve('${a.id}')">ভর্তি নিশ্চিত + অভিভাবক আইডি</button>
@@ -180,13 +184,20 @@ function render() {
   document.getElementById('tab-students').innerHTML = '<h3>ছাত্র তালিকা</h3>' + (db.students.length
     ? db.students.map(st => {
         const g = db.users.find(x => x.role === 'guardian' && (x.studentIds || []).includes(st.id));
-        return `<div class="card"><b>${esc(st.name)}</b> <span class="${tagClass(st.status)}">${esc(st.status)}</span>
+        return `<div class="card">${st.photo ? `<img class="app-photo" src="${esc(st.photo)}" alt="ছাত্রের ছবি">` : ''}<b>${esc(st.name)}</b> <span class="${tagClass(st.status)}">${esc(st.status)}</span>
           <p class="meta">${esc(st.className)}${st.jamat ? ' · জামাত: ' + esc(st.jamat) : ''}${st.monthlyFee ? ' · ধার্য বেতন: ' + taka(st.monthlyFee) + ' / মাস' : ''} · অভিভাবক: ${esc(st.guardian)}${st.phone ? ' · ' + esc(st.phone) : ''}</p>
+          ${st.nameEn ? `<p class="meta">ইংরেজি নাম: ${esc(st.nameEn)}</p>` : ''}
+          ${st.father || st.mother ? `<p class="meta">বাবা: ${esc(st.father || '')}${st.fatherPhone ? ' (' + esc(st.fatherPhone) + ')' : ''} · মা: ${esc(st.mother || '')}${st.motherPhone ? ' (' + esc(st.motherPhone) + ')' : ''}</p>` : ''}
+          ${st.dob || st.birthReg ? `<p class="meta">জন্মতারিখ: ${esc(st.dob || '')}${st.birthReg ? ' · জন্ম নিবন্ধন: ' + esc(st.birthReg) : ''}${st.blood ? ' · রক্তের গ্রুপ: ' + esc(st.blood) : ''}</p>` : ''}
+          ${st.presentAddress || st.address ? `<p class="meta">বর্তমান ঠিকানা: ${esc(st.presentAddress || st.address)}</p>` : ''}
+          ${st.permanentAddress ? `<p class="meta">স্থায়ী ঠিকানা: ${esc(st.permanentAddress)}</p>` : ''}
+          ${st.prev || st.prevClass ? `<p class="meta">আগে: ${esc(st.prev || '')}${st.prevClass ? ' · ' + esc(st.prevClass) : ''}</p>` : ''}
           ${g ? `<p>অভিভাবকের ইউজার আইডি: <b>${esc(g.username)}</b></p>` : '<p>অভিভাবক আইডি যুক্ত নেই।</p>'}
           ${st.update ? `<p>ছাত্রের আপডেট: ${esc(st.update)}</p>` : ''}
           <div class="row"><button class="btn small ghost" onclick="linkGuardian('${st.id}')">অভিভাবক যুক্ত করুন</button>
-          <button class="btn small ghost" onclick="editStudent('${st.id}')">এডিট</button>
-          <button class="btn small danger" onclick="delStudent('${st.id}')">মুছুন</button></div></div>`;
+          <button class="btn small ghost" onclick="startEditRecord('student','${st.id}')">সব তথ্য এডিট</button>
+          <button class="btn small danger" onclick="delStudent('${st.id}')">মুছুন</button></div>
+          ${isEditing('student', st.id) ? editRecordForm('student', st) : ''}</div>`;
       }).join('')
     : '<div class="empty">ছাত্র নেই।</div>');
 
@@ -352,6 +363,7 @@ function render() {
     db.notices.unshift({ id: uid('n'), title: String(f.get('title')).trim(), body: String(f.get('body')).trim() });
     save(); toast('নোটিশ যোগ হয়েছে ✔');
   });
+  initEditForm();
 }
 
 function approve(id) {
@@ -362,7 +374,7 @@ function approve(id) {
   const monthlyFee = feeEl ? Number(feeEl.value) : 0;
   if (!jamat) { toast('জামাতের নাম লিখুন'); if (jamatEl) jamatEl.focus(); return; }
   if (!(monthlyFee > 0)) { toast('ধার্য বেতন লিখুন'); if (feeEl) feeEl.focus(); return; }
-  const st = { id: uid('st'), name: a.name, nameEn: a.nameEn || '', className: a.className,
+  const st = { id: uid('st'), applicationId: a.id, name: a.name, nameEn: a.nameEn || '', className: a.className,
     guardian: a.guardian, relation: a.relation || '', father: a.father || '',
     fatherPhone: a.fatherPhone || '', mother: a.mother || '', motherPhone: a.motherPhone || '',
     phone: a.phone, address: a.presentAddress || a.address || '',
@@ -392,7 +404,7 @@ function approve(id) {
       name: a.guardian || 'অভিভাবক', phone: a.phone || '', studentIds: [st.id] });
     gNote = 'অভিভাবকের ইউজার আইডি: ' + gname + '\nঅভিভাবকের পাসওয়ার্ড: ' + gpass;
   }
-  a.status = 'ভর্তি সম্পন্ন'; a.jamat = jamat; a.monthlyFee = monthlyFee;
+  a.status = 'ভর্তি সম্পন্ন'; a.studentId = st.id; a.jamat = jamat; a.monthlyFee = monthlyFee;
   save();
   alert(`ভর্তি সম্পন্ন ✔\nজামাত: ${jamat}\nধার্য বেতন: ${taka(monthlyFee)} / মাস\n${gNote}\nজানিয়ে দিন।`);
 }
@@ -400,18 +412,7 @@ function rejectApp(id) {
   const a = db.applications.find(x => x.id === id);
   if (a) { a.status = 'বাতিল'; save(); }
 }
-function editStudent(id) {
-  const st = db.students.find(x => x.id === id); if (!st) return;
-  const name = prompt('ছাত্রের নাম', st.name); if (name === null) return;
-  const className = prompt('বিভাগ', st.className); if (className === null) return;
-  const jamat = prompt('জামাতের নাম', st.jamat || ''); if (jamat === null) return;
-  const fee = prompt('ধার্য বেতন (টাকা / মাস)', st.monthlyFee || ''); if (fee === null) return;
-  const status = prompt('অবস্থা', st.status); if (status === null) return;
-  Object.assign(st, { name: name.trim(), className: className.trim(),
-    jamat: jamat.trim(), monthlyFee: Number(fee) > 0 ? Number(fee) : '',
-    status: status.trim() });
-  save(); toast('সেভ হয়েছে ✔');
-}
+function editStudent(id) { startEditRecord('student', id); }
 function delStudent(id) {
   if (!confirm('ছাত্র মুছে ফেলবেন?')) return;
   db.students = db.students.filter(x => x.id !== id);
