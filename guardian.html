@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-guardian-cv">
+<link rel="stylesheet" href="css/style.css?v=20261227-guardian-type">
 <script src="js/store.js?v=20261227-jamatfee"></script>
 <script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
 </head>
@@ -283,15 +283,18 @@ document.getElementById('feeForm').addEventListener('submit', async e => {
   };
   if (!payment.studentId || !payment.month || !(payment.amount > 0) ||
       !payment.sender || !payment.trxId) {
+    status.classList.remove('ok');
     status.textContent = feeFailText('invalid');
     return;
   }
   btn.disabled = true;
   btn.textContent = 'যাচাই হচ্ছে…';
   status.textContent = '';
+  status.classList.remove('ok');
   try {
     const result = await verifyFeePayment(payment);
     if (result && result.ok && result.receipt) {
+      status.classList.add('ok');
       status.textContent = 'বেতন যাচাই হয়েছে ✔ রশিদ তৈরি হয়েছে।';
       showReceipt(result.receipt);
       await loadFeeHistory();
