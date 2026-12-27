@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-guardian-feeview">
+<link rel="stylesheet" href="css/style.css?v=20261227-guardian-menuviews">
 <link rel="stylesheet" href="css/logo.css?v=20261227-logo">
 <script src="js/store.js?v=20261227-photoinput"></script>
 <script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
@@ -39,7 +39,7 @@
       <button class="g-menu-link" type="button" onclick="logout()">লগআউট</button>
     </nav>
   </header>
-  <div class="main-view">
+  <div id="mainView">
   <div class="topbar"><h1>অভিভাবক প্যানেল</h1>
     <span class="top-actions"><span class="tag" id="who"></span></span></div>
   <p class="note" style="text-align:left">আসসালামু আলাইকুম। আপনার ছাত্রদের তথ্য এখানে দেখা যাবে।</p>
@@ -53,7 +53,7 @@
   </div>
   <div id="feeView" class="hidden">
   <div class="topbar"><h1>বেতন</h1>
-    <span class="top-actions"><button class="btn small ghost" type="button" id="feeBack">মেইন পেজে ফিরুন</button></span></div>
+    <span class="top-actions"><button class="btn small ghost view-back" type="button">মেইন পেজে ফিরুন</button></span></div>
   <h3 id="secFee">বেতন দিন</h3>
   <div class="card fee-card">
     <ol class="fee-steps">
@@ -104,11 +104,21 @@
   <div id="feeHistory"><p>লোড হচ্ছে…</p></div>
 
   </div>
-  <div class="main-view">
-  <h3 id="secResult">ফলাফল</h3>
+  <div id="resultView" class="hidden">
+  <div class="topbar"><h1>ফলাফল</h1>
+    <span class="top-actions"><button class="btn small ghost view-back" type="button">মেইন পেজে ফিরুন</button></span></div>
+  <h3 id="secResult">পরীক্ষার ফলাফল</h3>
   <div id="results"></div>
-  <h3 id="secNotices">নোটিশ</h3>
+  </div>
+  <div id="noticeView" class="hidden">
+  <div class="topbar"><h1>নোটিশ</h1>
+    <span class="top-actions"><button class="btn small ghost view-back" type="button">মেইন পেজে ফিরুন</button></span></div>
+  <h3 id="secNotices">সব নোটিশ</h3>
   <div id="notices"></div>
+  </div>
+  <div id="passwordView" class="hidden">
+  <div class="topbar"><h1>পাসওয়ার্ড</h1>
+    <span class="top-actions"><button class="btn small ghost view-back" type="button">মেইন পেজে ফিরুন</button></span></div>
   <h3 id="secPassword">পাসওয়ার্ড বদলান</h3>
   <form id="passForm" class="card">
     <label>নতুন পাসওয়ার্ড</label><input name="password" type="password" required>
@@ -422,37 +432,36 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeGMenu(); closeGNotify(); }
 });
-// Fee lives only behind the menu "বেতন" button: the main page shows no
-// fee form, receipt or history. Other menu items return to main view.
-function showFeeView(targetId) {
-  document.querySelectorAll('.main-view').forEach(el => el.classList.add('hidden'));
-  document.getElementById('feeView').classList.remove('hidden');
+// Fee, result, notices and password live only behind their menu buttons:
+// the main page shows only the students' general information (and any
+// admission application status). Other menu items return to main view.
+const viewBySection = {
+  secFee: 'feeView', secReceipts: 'feeView',
+  secResult: 'resultView', secNotices: 'noticeView', secPassword: 'passwordView'
+};
+const allViews = ['mainView', 'feeView', 'resultView', 'noticeView', 'passwordView'];
+function showView(viewId, targetId) {
+  allViews.forEach(id =>
+    document.getElementById(id).classList.toggle('hidden', id !== viewId));
   const target = targetId && document.getElementById(targetId);
   if (target) target.scrollIntoView({ block: 'start' });
   else window.scrollTo({ top: 0 });
 }
-function showMainView(targetId) {
-  document.getElementById('feeView').classList.add('hidden');
-  document.querySelectorAll('.main-view').forEach(el => el.classList.remove('hidden'));
-  const target = targetId && document.getElementById(targetId);
-  if (target) target.scrollIntoView({ block: 'start' });
-  else window.scrollTo({ top: 0 });
-}
-document.getElementById('feeBack').addEventListener('click', () => {
-  history.replaceState(null, '', location.pathname);
-  showMainView();
-});
+document.querySelectorAll('.view-back').forEach(btn =>
+  btn.addEventListener('click', () => {
+    history.replaceState(null, '', location.pathname);
+    showView('mainView');
+  }));
 document.querySelectorAll('.g-menu a[href^="#"], .g-notify a[href^="#"]').forEach(a => {
   a.addEventListener('click', e => {
     const id = a.getAttribute('href').slice(1);
     e.preventDefault();
     history.replaceState(null, '', '#' + id);
-    if (id === 'secFee' || id === 'secReceipts') showFeeView(id);
-    else showMainView(id);
+    showView(viewBySection[id] || 'mainView', id);
   });
 });
-if (location.hash === '#secFee' || location.hash === '#secReceipts')
-  showFeeView(location.hash.slice(1));
+if (viewBySection[location.hash.slice(1)])
+  showView(viewBySection[location.hash.slice(1)], location.hash.slice(1));
 render();
 loadFeeHistory();
 </script>
