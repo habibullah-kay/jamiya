@@ -5,12 +5,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-guardian-tidy">
+<link rel="stylesheet" href="css/style.css?v=20261227-guardian-header">
+<link rel="stylesheet" href="css/logo.css?v=20261227-logo">
 <script src="js/store.js?v=20261227-jamatfee"></script>
 <script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
 </head>
 <body>
 <div class="panel guardian-panel">
+  <header class="g-head">
+    <span class="madrasa-logo" aria-hidden="true"></span>
+    <span class="g-name"><b id="gMadrasaName">জামিয়া কুরআনিয়া ইমদাদিয়া</b><small id="gMadrasaAddr">আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</small></span>
+  </header>
   <div class="topbar"><h1>অভিভাবক প্যানেল</h1>
     <span class="top-actions"><span class="tag" id="who"></span>
     <a class="btn small ghost" href="index.html">হোম</a>
@@ -84,6 +89,8 @@
 let db = loadDB();
 const me = session();
 document.getElementById('who').textContent = me?.name || '';
+if (db.settings?.name) document.getElementById('gMadrasaName').textContent = db.settings.name;
+if (db.settings?.address) document.getElementById('gMadrasaAddr').textContent = db.settings.address;
 function myUser() { return db.users.find(u => u.id === me.userId); }
 function row(label, value) {
   return value ? `<dt>${label}</dt><dd>${esc(value)}</dd>` : '';

@@ -330,3 +330,15 @@ a:active,button:active{outline:none}
 @media(max-width:420px){
   .guardian-panel .receipt-card .detail{grid-template-columns:104px minmax(0,1fr)}
 }
+
+/* Guardian panel: sticky madrasa header with logo (2026-12-27) */
+.guardian-panel .g-head{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;margin:-18px -16px 14px;padding:10px 16px;background:#ffffff;border-bottom:2px solid var(--gold);box-shadow:0 2px 8px rgba(20,83,45,.08);text-align:left}
+.guardian-panel .g-name{min-width:0}
+.guardian-panel .g-name b{display:block;font-size:20px;line-height:1.4;font-weight:700;color:var(--green)}
+.guardian-panel .g-name small{display:block;font-size:13.5px;line-height:1.4;color:#3d5548}
+@media(max-width:420px){
+  .guardian-panel .g-head{margin:-14px -12px 12px;padding:8px 12px;gap:10px}
+  .guardian-panel .g-head .madrasa-logo{width:42px;height:42px}
+  .guardian-panel .g-name b{font-size:18px}
+  .guardian-panel .g-name small{font-size:13px}
+}
