@@ -384,3 +384,95 @@ a:active,button:active{outline:none}
   .guardian-panel .g-notify-btn{width:40px;height:40px}
   .guardian-panel .g-notify{right:58px}
 }
+
+/* Student table: filter + দাখেলা/নাম/পিতার নাম/ফোন/মোর ইনফো (admin + teacher) */
+.st-tools{border:1px solid #dcebe1;border-radius:16px;background:#fff;padding:12px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,83,45,.05)}
+.st-tools input,.st-tools select{width:100%;height:54px;min-height:54px;padding:0 14px;border:1.5px solid #cfe3d6;border-radius:12px;background:#fff;color:#111;font-family:inherit;font-size:15.5px;line-height:1.4}
+.st-tools input:focus,.st-tools select:focus{outline:none;border-color:#1b6b45;box-shadow:0 0 0 3px rgba(27,107,69,.15)}
+.st-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.st-count-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.st-count-row span{font-size:14.5px;font-weight:700;color:#14532d}
+.st-count-row .btn.small{min-height:36px;padding:5px 14px}
+.st-wrap{border:1px solid #dcebe1;border-radius:16px;overflow:clip;background:#fff;box-shadow:0 2px 10px rgba(20,83,45,.05)}
+.st-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.4}
+.st-table .c-dakhila{width:20%}.st-table .c-name{width:23%}.st-table .c-father{width:21%}
+.st-table .c-phone{width:21%}.st-table .c-info{width:15%}
+.st-table th{position:sticky;top:0;z-index:5;background:#14532d;color:#fff;text-align:left;
+  font-size:13.5px;font-weight:700;line-height:1.35;padding:10px 6px;border:0}
+.st-table td{padding:9px 6px;border-bottom:1px solid #e7f0ea;color:#111;vertical-align:top;overflow-wrap:anywhere}
+.st-table tbody tr:nth-child(even):not(.st-group){background:#f7fbf8}
+.st-table .st-group td{background:#eef6f0;color:#14532d;font-weight:700;font-size:14px;
+  padding:8px 10px;border-top:2px solid #d9b45b;border-bottom:1px solid #dcebe1}
+.st-table .st-dakhila b{display:block;color:#14532d;line-height:1.35}
+.st-table .st-dakhila small{display:block;color:#333;font-size:12px;line-height:1.35;margin-top:1px}
+.st-table .st-name{font-weight:700;color:#111}
+.st-table .st-phone{font-size:11.5px;letter-spacing:-.3px;white-space:nowrap;overflow-wrap:normal}
+.st-table .st-phone a{color:#14532d;font-weight:700}
+.st-table .st-info{text-align:center}
+.st-info-btn{width:100%;min-height:38px;padding:5px 2px;border:1.5px solid #1b6b45;border-radius:10px;
+  background:#eef6f0;color:#14532d;font-family:inherit;font-size:12.5px;font-weight:700;
+  line-height:1.3;cursor:pointer;word-break:keep-all;overflow-wrap:normal;-webkit-tap-highlight-color:transparent}
+.st-info-btn:active{transform:scale(.97);background:#dcefe2}
+
+/* Student full-details popup: grouped sections, aligned label/value rows */
+body.st-pop-open{overflow:hidden}
+.st-pop-back{position:fixed;inset:0;z-index:60;background:rgba(10,40,25,.55);
+  display:grid;place-items:center;padding:14px}
+.st-pop-back.hidden{display:none}
+.st-pop{width:min(640px,100%);max-height:min(92dvh,92vh);overflow:auto;background:#fff;
+  border-radius:22px;box-shadow:0 18px 50px rgba(10,40,25,.35);
+  animation:st-pop-in .22s ease-out}
+@keyframes st-pop-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.st-pop-head{display:flex;align-items:flex-start;gap:14px;padding:18px 18px 14px;
+  background:linear-gradient(160deg,#eef6f0,#fff);border-bottom:2px solid #d9b45b;
+  position:sticky;top:0;z-index:2}
+.st-pop-photo{width:72px;height:86px;flex:0 0 72px;object-fit:cover;border:2px solid #fff;
+  border-radius:12px;box-shadow:0 2px 8px rgba(20,83,45,.16);background:#dcefe2}
+.st-pop-initial{display:grid;place-items:center;font-size:34px;font-weight:700;color:#14532d}
+.st-pop-title{flex:1;min-width:0}
+.st-pop-title h3{display:block;font-size:23px;line-height:1.35;color:#14532d;margin:0;border:0;padding:0}
+.st-pop-title p{font-size:14.5px;line-height:1.4;color:#333;margin-top:2px;overflow-wrap:anywhere}
+.st-pop-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px!important}
+.st-pop-tags .tag{font-size:12.5px;padding:2px 10px}
+.st-pop-tags .tag.gold{background:#fff7df;border-color:#e8d9a8;color:#7a5c12}
+.st-pop-close{flex:0 0 auto;width:40px;height:40px;border:1.5px solid #cfe3d6;border-radius:50%;
+  background:#fff;color:#14532d;font-size:17px;font-weight:700;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.st-pop-close:active{transform:scale(.96)}
+.st-pop-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 18px 2px}
+.st-pop-quick>div{background:#f4faf6;border:1px solid #dcebe1;border-radius:12px;
+  padding:9px 10px;min-width:0}
+.st-pop-quick small{display:block;font-size:12px;line-height:1.35;color:#333}
+.st-pop-quick b{display:block;font-size:14.5px;line-height:1.4;color:#14532d;overflow-wrap:anywhere}
+.st-pop-quick b a{color:#14532d}
+.st-detail-sec{padding:16px 18px 4px}
+.st-detail-sec h4{font-size:16.5px;line-height:1.4;color:#14532d;margin:0 0 6px;
+  padding-bottom:5px;border-bottom:2px solid #d9b45b}
+.st-detail-sec dl{margin:0}
+.st-detail-row{display:grid;grid-template-columns:150px 1fr;gap:4px 14px;
+  padding:7px 0;border-bottom:1px solid #edf4ef;align-items:start}
+.st-detail-row:last-child{border-bottom:0}
+.st-detail-row dt{font-size:14.5px;line-height:1.45;font-weight:700;color:#1b6b45}
+.st-detail-row dd{margin:0;font-size:15px;line-height:1.45;color:#111;overflow-wrap:anywhere}
+.st-detail-row dd a{color:#14532d;font-weight:700}
+.st-none{color:#888}
+.st-pop-actions{display:flex;flex-wrap:wrap;gap:8px;padding:16px 18px 20px;
+  background:#fff;border-top:1px solid #e7f0ea}
+@media(max-width:560px){
+  .st-pop-back{padding:0;place-items:end center}
+  .st-pop{width:100%;max-height:94dvh;border-radius:22px 22px 0 0}
+  .st-pop-quick{grid-template-columns:1fr 1fr}
+  .st-detail-row{grid-template-columns:118px 1fr;gap:4px 10px}
+  .st-pop-title h3{font-size:21px}
+  .st-pop-photo{width:62px;height:74px;flex-basis:62px}
+}
+@media(max-width:420px){
+  .st-table{font-size:13px}
+  .st-table th{font-size:12.5px;padding:9px 5px}
+  .st-table td{padding:8px 5px}
+  .st-table .st-phone{font-size:11px}
+  .st-info-btn{font-size:12px;min-height:36px}
+  .st-detail-row{grid-template-columns:104px 1fr}
+}
+.st-pop .st-pop-title h3::after{content:none!important}
+.st-table th{word-break:keep-all}

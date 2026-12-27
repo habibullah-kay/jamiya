@@ -96,3 +96,7 @@ body.admin-page{background:#f7fbf8;color:#111;font-family:'Tiro Bangla',serif;li
 .edit-check{display:flex;gap:9px;align-items:flex-start;color:#111;font-size:15px;margin-top:14px;cursor:pointer}
 .edit-check input[type=checkbox]{width:22px;height:22px;flex:0 0 22px;margin-top:2px;padding:0;accent-color:#1b6b45}
 @media(max-width:560px){.edit-photo{flex-direction:column}.edit-photo img{width:84px;height:98px}}
+
+/* Student table header sticks below the locked admin header */
+.admin-page .st-table th{top:67px}
+@media(max-width:560px){.admin-page .st-table th{top:63px}}

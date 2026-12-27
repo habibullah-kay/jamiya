@@ -219,24 +219,13 @@ function render() {
     : '<div class="empty">কোনো আবেদন নেই। ভর্তি ফরম থেকে আবেদন এলে এখানে দেখাবে।</div>');
 
   document.getElementById('tab-students').innerHTML = '<h3>ছাত্র তালিকা</h3>' + (db.students.length
-    ? db.students.map(st => {
-        const g = db.users.find(x => x.role === 'guardian' && (x.studentIds || []).includes(st.id));
-        return `<div class="card">${st.photo ? `<img class="app-photo" src="${esc(st.photo)}" alt="ছাত্রের ছবি">` : ''}<b>${esc(st.name)}</b> <span class="${tagClass(st.status)}">${esc(st.status)}</span>
-          <p class="meta">${esc(st.className)}${st.jamat ? ' · জামাত: ' + esc(st.jamat) : ''}${st.monthlyFee ? ' · ধার্য বেতন: ' + taka(st.monthlyFee) + ' / মাস' : ''} · অভিভাবক: ${esc(st.guardian)}${st.phone ? ' · ' + esc(st.phone) : ''}</p>
-          ${st.nameEn ? `<p class="meta">ইংরেজি নাম: ${esc(st.nameEn)}</p>` : ''}
-          ${st.father || st.mother ? `<p class="meta">বাবা: ${esc(st.father || '')}${st.fatherPhone ? ' (' + esc(st.fatherPhone) + ')' : ''} · মা: ${esc(st.mother || '')}${st.motherPhone ? ' (' + esc(st.motherPhone) + ')' : ''}</p>` : ''}
-          ${st.dob || st.birthReg ? `<p class="meta">জন্মতারিখ: ${esc(st.dob || '')}${st.birthReg ? ' · জন্ম নিবন্ধন: ' + esc(st.birthReg) : ''}${st.blood ? ' · রক্তের গ্রুপ: ' + esc(st.blood) : ''}</p>` : ''}
-          ${st.presentAddress || st.address ? `<p class="meta">বর্তমান ঠিকানা: ${esc(st.presentAddress || st.address)}</p>` : ''}
-          ${st.permanentAddress ? `<p class="meta">স্থায়ী ঠিকানা: ${esc(st.permanentAddress)}</p>` : ''}
-          ${st.prev || st.prevClass ? `<p class="meta">আগে: ${esc(st.prev || '')}${st.prevClass ? ' · ' + esc(st.prevClass) : ''}</p>` : ''}
-          ${g ? `<p>অভিভাবকের ইউজার আইডি: <b>${esc(g.username)}</b></p>` : '<p>অভিভাবক আইডি যুক্ত নেই।</p>'}
-          ${st.update ? `<p>ছাত্রের আপডেট: ${esc(st.update)}</p>` : ''}
-          <div class="row"><button class="btn small ghost" onclick="linkGuardian('${idArg(st.id)}')">অভিভাবক যুক্ত করুন</button>
-          <button class="btn small ghost" onclick="startEditRecord('student','${idArg(st.id)}')">সব তথ্য এডিট</button>
-          <button class="btn small danger" onclick="delStudent('${idArg(st.id)}')">মুছুন</button></div>
-          ${isEditing('student', st.id) ? editRecordForm('student', st) : ''}</div>`;
-      }).join('')
+    ? studentTableHTML(true)
+      + (editingRecord && editingRecord.kind === 'student'
+          && db.students.some(x => x.id === editingRecord.id)
+          ? `<div class="card" style="margin-top:14px">${editRecordForm('student',
+              db.students.find(x => x.id === editingRecord.id))}</div>` : '')
     : '<div class="empty">ছাত্র নেই।</div>');
+  drawStudentRows();
 
   document.getElementById('tab-accounts').innerHTML = `
     <h3>নতুন অ্যাকাউন্ট খুলুন</h3>
