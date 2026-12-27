@@ -249,6 +249,29 @@ async function changePassword(password) {
   if (serverEnabled() && s && s.token)
     await rpc('jamiya_change_password', { p_token: s.token, p_password: password });
 }
+// Guardian fee payment: the server matches the TrxID against the SMS
+// transaction recorded by the receiver phone, locks it as used, and
+// returns the receipt. See supabase-fee-payment.sql.
+async function verifyFeePayment(payment) {
+  const s = session();
+  if (!serverEnabled() || !s || !s.token || s.role !== 'guardian')
+    throw new Error('guardian login required');
+  return rpc('jamiya_verify_fee_payment', {
+    p_token: s.token,
+    p_student_id: payment.studentId,
+    p_month: payment.month,
+    p_amount: payment.amount,
+    p_method: payment.method,
+    p_sender: payment.sender,
+    p_trx_id: payment.trxId
+  });
+}
+async function myFeePayments() {
+  const s = session();
+  if (!serverEnabled() || !s || !s.token || s.role !== 'guardian') return [];
+  const rows = await rpc('jamiya_my_fee_payments', { p_token: s.token });
+  return Array.isArray(rows) ? rows : [];
+}
 function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

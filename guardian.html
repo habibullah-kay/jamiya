@@ -5,8 +5,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-guardian">
-<script src="js/store.js?v=20261227-supabase-live"></script>
+<link rel="stylesheet" href="css/style.css?v=20261227-feepayment">
+<script src="js/store.js?v=20261227-feepayment"></script>
 <script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
 </head>
 <body>
@@ -22,6 +22,55 @@
     <h3>ভর্তি আবেদনের অবস্থা</h3>
     <div id="apps"></div>
   </div>
+
+  <h3>বেতন দিন</h3>
+  <div class="card fee-card">
+    <ol class="fee-steps">
+      <li>দফতর থেকে দেওয়া বিকাশ / নগদ নম্বরে বা ব্যাংক অ্যাকাউন্টে বেতন পাঠান।</li>
+      <li>টাকা পাঠানোর পর পাওয়া <b>TrxID</b> নিচে বসান।</li>
+      <li>যাচাই মিললে সঙ্গে সঙ্গে এখানেই রশিদ পাবেন।</li>
+    </ol>
+    <p class="fee-help" id="feeHelp"></p>
+    <form id="feeForm">
+      <label for="feeStudent">ছাত্র</label>
+      <select id="feeStudent" name="studentId" required></select>
+
+      <label for="feeMonth">বেতনের মাস</label>
+      <input id="feeMonth" name="month" type="month" required>
+
+      <label for="feeAmount">পরিমাণ (টাকা)</label>
+      <input id="feeAmount" name="amount" type="number" inputmode="decimal"
+             min="1" step="0.01" placeholder="যেমন: 1500" required>
+
+      <label for="feeMethod">মাধ্যম</label>
+      <select id="feeMethod" name="method" required>
+        <option value="bkash">বিকাশ</option>
+        <option value="nagad">নগদ</option>
+        <option value="bank">ব্যাংক</option>
+      </select>
+
+      <label for="feeSender" id="feeSenderLabel">যে বিকাশ নম্বর থেকে পাঠিয়েছেন</label>
+      <input id="feeSender" name="sender" type="text" inputmode="tel"
+             autocomplete="off" placeholder="01XXXXXXXXX" required>
+
+      <label for="feeTrx">TrxID</label>
+      <input id="feeTrx" name="trxId" type="text" autocomplete="off"
+             autocapitalize="characters" spellcheck="false"
+             placeholder="টাকা পাঠানোর পর পাওয়া TrxID" required>
+
+      <p class="row"><button class="btn" id="feeSubmit" type="submit">যাচাই করে রশিদ নিন</button></p>
+      <p class="fee-status" id="feeStatus" role="status"></p>
+    </form>
+  </div>
+
+  <div id="receiptWrap" class="hidden">
+    <h3>বেতনের রশিদ</h3>
+    <div id="receipt"></div>
+  </div>
+
+  <h3>আগের বেতনের রশিদ</h3>
+  <div id="feeHistory"><p>লোড হচ্ছে…</p></div>
+
   <h3>নোটিশ</h3>
   <div id="notices"></div>
   <h3>পাসওয়ার্ড বদলান</h3>
@@ -57,10 +106,14 @@ function studentCard(st) {
       ${row('নোট', st.note)}
     </dl></div>`;
 }
-function render() {
+function myStudents() {
   const u = myUser();
   const ids = (u && Array.isArray(u.studentIds)) ? u.studentIds : [];
-  const mine = db.students.filter(st => ids.includes(st.id));
+  return db.students.filter(st => ids.includes(st.id));
+}
+function render() {
+  const u = myUser();
+  const mine = myStudents();
   document.getElementById('students').innerHTML = mine.length
     ? mine.map(studentCard).join('')
     : '<div class="card">এখনো কোনো ছাত্র আপনার আইডির সাথে যুক্ত হয়নি। দফতরে যোগাযোগ করুন।</div>';
@@ -74,7 +127,152 @@ function render() {
   document.getElementById('notices').innerHTML = db.notices.length
     ? db.notices.map(n => `<div class="card"><b>${esc(n.title)}</b><p>${esc(n.body)}</p></div>`).join('')
     : '<p>নোটিশ নেই।</p>';
+  const feeStudent = document.getElementById('feeStudent');
+  const selected = feeStudent.value;
+  feeStudent.innerHTML = mine.length
+    ? mine.map(st => `<option value="${esc(st.id)}">${esc(st.name)}${st.className ? ' — ' + esc(st.className) : ''}</option>`).join('')
+    : '<option value="">কোনো ছাত্র যুক্ত নেই</option>';
+  if (mine.some(st => st.id === selected)) feeStudent.value = selected;
+  document.getElementById('feeSubmit').disabled = !mine.length;
+  const officePhone = db.settings && db.settings.phone ? String(db.settings.phone).trim() : '';
+  document.getElementById('feeHelp').textContent = officePhone
+    ? `বেতন পাঠানোর নম্বর / ব্যাংক অ্যাকাউন্ট জানতে দফতরে কল করুন: ${officePhone}`
+    : 'বেতন পাঠানোর নম্বর / ব্যাংক অ্যাকাউন্ট দফতর থেকে জেনে নিন।';
 }
+const feeMethodNames = { bkash: 'বিকাশ', nagad: 'নগদ', bank: 'ব্যাংক' };
+let feeReceipts = [];
+function feeMoney(amount) {
+  const n = Number(amount);
+  return Number.isFinite(n) ? '৳' + n.toLocaleString('bn-BD', { maximumFractionDigits: 2 }) : esc(amount);
+}
+function feeMonthLabel(month) {
+  const names = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+    'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+  const m = /^(\d{4})-(\d{2})$/.exec(String(month || ''));
+  return m ? `${names[Number(m[2]) - 1]} ${Number(m[1]).toLocaleString('bn-BD', { useGrouping: false })}` : esc(month);
+}
+function feeDate(value) {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? esc(value || '')
+    : d.toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' });
+}
+function showReceipt(r) {
+  if (!r) return;
+  document.getElementById('receipt').innerHTML = `
+    <div class="card receipt-card" id="receiptCard">
+      <div class="receipt-head">
+        <b>${esc(db.settings?.name || 'জামিয়া কুরআনিয়া ইমদাদিয়া')}</b>
+        <span class="tag">পরিশোধিত ✔</span>
+      </div>
+      <p class="receipt-title">বেতন পরিশোধের রশিদ</p>
+      <dl class="detail">
+        ${row('রশিদ নম্বর', r.receipt_no)}
+        ${row('ছাত্র', r.student_name)}
+        ${row('বিভাগ', r.class_name)}
+        ${row('অভিভাবক', r.guardian_name)}
+        ${row('বেতনের মাস', feeMonthLabel(r.month))}
+        ${row('পরিমাণ', feeMoney(r.amount))}
+        ${row('মাধ্যম', feeMethodNames[r.method] || r.method)}
+        ${row('পাঠিয়েছেন', r.sender)}
+        ${row('TrxID', r.trx_id)}
+        ${row('তারিখ', feeDate(r.paid_at))}
+      </dl>
+      <p class="row receipt-actions">
+        <button class="btn small" type="button" onclick="window.print()">রশিদ প্রিন্ট / PDF সেভ</button>
+      </p>
+    </div>`;
+  document.getElementById('receiptWrap').classList.remove('hidden');
+  document.getElementById('receiptWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function renderFeeHistory() {
+  const box = document.getElementById('feeHistory');
+  box.innerHTML = feeReceipts.length ? feeReceipts.map((r, i) => `
+    <div class="card fee-history-card">
+      <div><b>${esc(r.student_name)}</b> · ${feeMonthLabel(r.month)}<br>
+      <span>${feeMoney(r.amount)} · ${esc(feeMethodNames[r.method] || r.method)} · TrxID ${esc(r.trx_id)}</span></div>
+      <button class="btn small ghost" type="button" data-receipt="${i}">রশিদ দেখুন</button>
+    </div>`).join('') : '<p>এখনো কোনো বেতনের রশিদ নেই।</p>';
+  box.querySelectorAll('[data-receipt]').forEach(btn =>
+    btn.addEventListener('click', () => showReceipt(feeReceipts[Number(btn.dataset.receipt)])));
+}
+async function loadFeeHistory() {
+  try {
+    feeReceipts = await myFeePayments();
+    renderFeeHistory();
+  } catch (err) {
+    console.warn('fee history failed', err);
+    document.getElementById('feeHistory').innerHTML =
+      '<p>রশিদের তালিকা এখন লোড হয়নি। পেজ রিফ্রেশ করে আবার দেখুন।</p>';
+  }
+}
+function feeFailText(reason) {
+  const texts = {
+    not_found: 'এই TrxID এখনো সার্ভারে মিলেনি। টাকা পাঠানোর পর SMS পৌঁছাতে কিছুক্ষণ লাগতে পারে — একটু পরে আবার যাচাই করুন। TrxID ঠিক লিখেছেন কিনা দেখুন।',
+    used: 'এই TrxID আগেই ব্যবহার হয়েছে। একই TrxID দিয়ে আবার বেতন দেওয়া যাবে না।',
+    amount_mismatch: 'টাকার পরিমাণ মিলেনি। যত টাকা পাঠিয়েছেন, ঠিক তত টাকাই লিখুন।',
+    method_mismatch: 'মাধ্যম মিলেনি। যে মাধ্যমে টাকা পাঠিয়েছেন, সেটাই বেছে নিন।',
+    sender_mismatch: 'পাঠানো নম্বর / অ্যাকাউন্ট মিলেনি। যে নম্বর থেকে টাকা পাঠিয়েছেন, সেটাই লিখুন।',
+    student_not_yours: 'এই ছাত্র আপনার আইডির সাথে যুক্ত নয়। দফতরে যোগাযোগ করুন।',
+    invalid: 'তথ্য ঠিকমতো দেওয়া হয়নি। সব ঘর আবার দেখে চেষ্টা করুন।',
+    login_required: 'লগইন শেষ হয়ে গেছে। আবার লগইন করে চেষ্টা করুন।'
+  };
+  return texts[reason] || 'যাচাই হয়নি। তথ্য দেখে আবার চেষ্টা করুন।';
+}
+const feeMethod = document.getElementById('feeMethod');
+function syncFeeSenderLabel() {
+  const labels = {
+    bkash: 'যে বিকাশ নম্বর থেকে পাঠিয়েছেন',
+    nagad: 'যে নগদ নম্বর থেকে পাঠিয়েছেন',
+    bank: 'যে ব্যাংক অ্যাকাউন্ট থেকে পাঠিয়েছেন'
+  };
+  document.getElementById('feeSenderLabel').textContent = labels[feeMethod.value];
+  document.getElementById('feeSender').placeholder =
+    feeMethod.value === 'bank' ? 'ব্যাংক অ্যাকাউন্ট নম্বর' : '01XXXXXXXXX';
+}
+feeMethod.addEventListener('change', syncFeeSenderLabel);
+syncFeeSenderLabel();
+const feeNow = new Date();
+document.getElementById('feeMonth').value =
+  `${feeNow.getFullYear()}-${String(feeNow.getMonth() + 1).padStart(2, '0')}`;
+document.getElementById('feeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const btn = document.getElementById('feeSubmit');
+  const status = document.getElementById('feeStatus');
+  const payment = {
+    studentId: String(f.get('studentId') || ''),
+    month: String(f.get('month') || ''),
+    amount: Number(f.get('amount')),
+    method: String(f.get('method') || ''),
+    sender: String(f.get('sender') || '').trim(),
+    trxId: String(f.get('trxId') || '').trim()
+  };
+  if (!payment.studentId || !payment.month || !(payment.amount > 0) ||
+      !payment.sender || !payment.trxId) {
+    status.textContent = feeFailText('invalid');
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'যাচাই হচ্ছে…';
+  status.textContent = '';
+  try {
+    const result = await verifyFeePayment(payment);
+    if (result && result.ok && result.receipt) {
+      status.textContent = 'বেতন যাচাই হয়েছে ✔ রশিদ তৈরি হয়েছে।';
+      showReceipt(result.receipt);
+      await loadFeeHistory();
+      e.target.querySelector('[name="trxId"]').value = '';
+    } else {
+      status.textContent = feeFailText(result && result.reason);
+    }
+  } catch (err) {
+    console.warn('fee verify failed', err);
+    status.textContent = 'সার্ভারে যাচাই করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।';
+  } finally {
+    btn.disabled = !myStudents().length;
+    btn.textContent = 'যাচাই করে রশিদ নিন';
+  }
+});
 document.getElementById('passForm').addEventListener('submit', async e => {
   e.preventDefault();
   const u = myUser(); if (!u) return;
@@ -86,5 +284,6 @@ document.getElementById('passForm').addEventListener('submit', async e => {
   toast('পাসওয়ার্ড বদলেছে ✔');
 });
 render();
+loadFeeHistory();
 </script>
 </body></html>

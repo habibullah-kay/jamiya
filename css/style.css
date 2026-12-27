@@ -134,3 +134,31 @@ a:active,button:active{outline:none}
 .guardian-card .detail dt{color:var(--green);font-weight:700}
 .guardian-card .detail dd{margin:0;color:#111111}
 @media(max-width:420px){.guardian-card .detail{grid-template-columns:104px 1fr}}
+
+/* Guardian panel: fee payment + receipt */
+.fee-card{border-color:#cfe3d6;background:linear-gradient(160deg,#f4faf6,#fff)}
+.fee-steps{margin:0;padding-left:24px}
+.fee-steps li{margin-bottom:5px}
+.fee-help{margin-top:10px;color:var(--muted);font-size:14px}
+.fee-card label{text-align:left}
+.fee-card input,.fee-card select{height:56px;min-height:56px;background:#fff}
+.fee-status{min-height:24px;margin-top:10px;color:#b42318;font-weight:700}
+.receipt-card{border:2px solid var(--green2);background:#fff}
+.receipt-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.receipt-head b{font-size:19px}
+.receipt-title{text-align:center;color:var(--green);font-size:18px;font-weight:700;margin:12px 0 4px}
+.receipt-card .detail{display:grid;grid-template-columns:132px 1fr;gap:7px 12px;margin-top:10px;font-size:15px;line-height:1.4;text-align:left}
+.receipt-card .detail dt{color:var(--green);font-weight:700}
+.receipt-card .detail dd{margin:0;color:#111111;overflow-wrap:anywhere}
+.fee-history-card{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.fee-history-card span{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+@media(max-width:420px){
+  .receipt-card .detail{grid-template-columns:104px 1fr}
+  .fee-history-card{align-items:flex-start;flex-direction:column}
+}
+@media print{
+  body *{visibility:hidden}
+  #receiptCard,#receiptCard *{visibility:visible}
+  #receiptCard{position:absolute;inset:16px auto auto 16px;width:calc(100% - 32px)}
+  #receiptCard .receipt-actions{display:none}
+}
