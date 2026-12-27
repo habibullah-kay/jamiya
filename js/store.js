@@ -32,7 +32,6 @@ function seedDB() {
       { id: 'u1', username: 'admin', password: 'admin123', role: 'admin', name: 'প্রধান এডমিন' },
       { id: 'u2', username: 'admin2', password: 'admin123', role: 'admin', name: 'দ্বিতীয় এডমিন (নমুনা)' },
       { id: 'u3', username: 'teacher', password: 'teacher123', role: 'teacher', name: 'নমুনা শিক্ষক' },
-      { id: 'u4', username: 'student', password: 'student123', role: 'student', name: 'নমুনা ছাত্র', studentId: 'st1' },
       { id: 'u5', username: 'guardian', password: 'guardian123', role: 'guardian', name: 'নমুনা অভিভাবক', phone: '', studentIds: ['st1'] }
     ],
     students: [
@@ -99,6 +98,10 @@ function loadDB() {
       // Older demo data has no guardian account: add the demo one so the
       // guardian panel can be opened (linked to the sample student).
       let migrated = false;
+      // Student panel removed: purge any legacy student-role accounts.
+      const userCount = db.users.length;
+      db.users = db.users.filter(u => u.role !== 'student');
+      if (db.users.length !== userCount) migrated = true;
       if (!db.users.some(u => u.role === 'guardian')) {
         db.users.push({ id: 'u5', username: 'guardian', password: 'guardian123',
           role: 'guardian', name: 'নমুনা অভিভাবক', phone: '',
@@ -140,7 +143,7 @@ function session() {
 }
 function setSession(u) {
   localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: u.id, role: u.role, name: u.name, username: u.username,
-    studentId: u.studentId || '', phone: u.phone || '', studentIds: Array.isArray(u.studentIds) ? u.studentIds : [] }));
+    phone: u.phone || '', studentIds: Array.isArray(u.studentIds) ? u.studentIds : [] }));
 }
 function logout() { localStorage.removeItem(SESSION_KEY); location.href = 'index.html'; }
 // Guard runs before panel content renders.
@@ -149,7 +152,7 @@ function logout() { localStorage.removeItem(SESSION_KEY); location.href = 'index
 function guard(role) {
   const s = session();
   if (!s || s.role !== role) {
-    const paths = { admin: 'adminj/', teacher: 'shikkhokj/', student: 'login.html?role=student', guardian: 'login.html?role=guardian' };
+    const paths = { admin: 'adminj/', teacher: 'shikkhokj/', guardian: 'login.html?role=guardian' };
     location.replace(paths[role] || 'login.html');
     return null;
   }

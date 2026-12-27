@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-guardian"></head>
+<link rel="stylesheet" href="css/style.css?v=20261227-nostudent"></head>
 <body>
 <header><h1 id="title">লগইন</h1><div class="addr">জামিয়া কুরআনিয়া ইমদাদিয়া</div>
 <span class="demo">ডেমো সংস্করণ</span></header>
@@ -18,17 +18,17 @@
   <p class="note" id="err" style="color:#b42318;text-align:left"></p>
 </form>
 </main>
-<script src="js/store.js?v=20261227-guardian"></script>
+<script src="js/store.js?v=20261227-nostudent"></script>
 <script>
 const role = new URLSearchParams(location.search).get('role') || '';
-const names = { admin: 'এডমিন লগইন', teacher: 'শিক্ষক লগইন', student: 'ছাত্র লগইন', guardian: 'অভিভাবক লগইন' };
+const names = { admin: 'এডমিন লগইন', teacher: 'শিক্ষক লগইন', guardian: 'অভিভাবক লগইন' };
 document.getElementById('title').textContent = names[role] || 'লগইন';
 document.getElementById('form').addEventListener('submit', e => {
   e.preventDefault();
   const f = new FormData(e.target);
   const db = loadDB();
   const u = db.users.find(x => x.username === String(f.get('username')).trim()
-    && x.password === String(f.get('password')) && (!role || x.role === role));
+    && x.password === String(f.get('password')) && x.role !== 'student' && (!role || x.role === role));
   if (!u) {
     document.getElementById('err').textContent = 'আইডি বা পাসওয়ার্ড মেলেনি।';
     return;

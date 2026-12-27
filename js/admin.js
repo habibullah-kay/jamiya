@@ -93,18 +93,16 @@ function render() {
         ${a.permanentAddress ? `<p class="meta">স্থায়ী ঠিকানা: ${esc(a.permanentAddress)}</p>` : ''}
         ${a.prev || a.prevClass ? `<p class="meta">আগে: ${esc(a.prev || '')}${a.prevClass ? ' · ' + esc(a.prevClass) : ''}</p>` : ''}
         ${a.status === 'নতুন আবেদন' ? `<div class="row">
-          <button class="btn small" onclick="approve('${a.id}')">ভর্তি নিশ্চিত + ছাত্র আইডি খুলুন</button>
+          <button class="btn small" onclick="approve('${a.id}')">ভর্তি নিশ্চিত + অভিভাবক আইডি</button>
           <button class="btn small danger" onclick="rejectApp('${a.id}')">বাতিল</button></div>` : ''}
       </div>`).join('')
     : '<div class="empty">কোনো আবেদন নেই। ভর্তি ফরম থেকে আবেদন এলে এখানে দেখাবে।</div>');
 
   document.getElementById('tab-students').innerHTML = '<h3>ছাত্র তালিকা</h3>' + (db.students.length
     ? db.students.map(st => {
-        const u = db.users.find(x => x.studentId === st.id);
         const g = db.users.find(x => x.role === 'guardian' && (x.studentIds || []).includes(st.id));
         return `<div class="card"><b>${esc(st.name)}</b> <span class="${tagClass(st.status)}">${esc(st.status)}</span>
           <p class="meta">${esc(st.className)} · অভিভাবক: ${esc(st.guardian)}${st.phone ? ' · ' + esc(st.phone) : ''}</p>
-          ${u ? `<p>ছাত্রের ইউজার আইডি: <b>${esc(u.username)}</b></p>` : ''}
           ${g ? `<p>অভিভাবকের ইউজার আইডি: <b>${esc(g.username)}</b></p>` : '<p>অভিভাবক আইডি যুক্ত নেই।</p>'}
           ${st.update ? `<p>ছাত্রের আপডেট: ${esc(st.update)}</p>` : ''}
           <div class="row"><button class="btn small ghost" onclick="linkGuardian('${st.id}')">অভিভাবক যুক্ত করুন</button>
@@ -125,7 +123,7 @@ function render() {
       <p class="row"><button class="btn small">অ্যাকাউন্ট খুলুন</button></p>
     </form>
     <h3>সব অ্যাকাউন্ট</h3>` + db.users.map(u => `<div class="card">
-      <b>${esc(u.name)}</b> <span class="tag">${{admin:'এডমিন',teacher:'শিক্ষক',student:'ছাত্র',guardian:'অভিভাবক'}[u.role] || esc(u.role)}</span>
+      <b>${esc(u.name)}</b> <span class="tag">${{admin:'এডমিন',teacher:'শিক্ষক',guardian:'অভিভাবক'}[u.role] || esc(u.role)}</span>
       <p class="meta">ইউজার আইডি: ${esc(u.username)}${u.phone ? ' · ' + esc(u.phone) : ''}</p>
       ${u.role === 'guardian' ? `<p class="meta">যুক্ত ছাত্র: ${esc(db.students.filter(s => (u.studentIds || []).includes(s.id)).map(s => s.name).join(', ') || 'নেই')}</p>` : ''}
       <div class="row"><button class="btn small ghost" onclick="resetPass('${u.id}')">পাসওয়ার্ড বদলান</button>
@@ -293,10 +291,7 @@ function approve(id) {
     prev: a.prev || '', prevClass: a.prevClass || '',
     status: 'ভর্তি সম্পন্ন', note: '', update: '' };
   db.students.unshift(st);
-  let username = 'student' + (db.users.filter(u => u.role === 'student').length + 1);
-  while (db.users.some(u => u.username === username)) username += '1';
-  const password = Math.random().toString(36).slice(2, 8);
-  db.users.push({ id: uid('u'), username, password, role: 'student', name: a.name, studentId: st.id });
+  // No student panel/account: only a guardian account is opened.
   // Guardian account: reuse the one with the same mobile, else open a new ID
   // so the guardian can see this student in the guardian panel.
   let g = db.users.find(u => u.role === 'guardian' && a.phone && u.phone === a.phone);
@@ -314,7 +309,7 @@ function approve(id) {
   }
   a.status = 'ভর্তি সম্পন্ন';
   save();
-  alert(`ভর্তি সম্পন্ন ✔\nছাত্রের ইউজার আইডি: ${username}\nছাত্রের পাসওয়ার্ড: ${password}\n${gNote}\nজানিয়ে দিন।`);
+  alert(`ভর্তি সম্পন্ন ✔\n${gNote}\nজানিয়ে দিন।`);
 }
 function rejectApp(id) {
   const a = db.applications.find(x => x.id === id);
@@ -331,7 +326,6 @@ function editStudent(id) {
 function delStudent(id) {
   if (!confirm('ছাত্র মুছে ফেলবেন?')) return;
   db.students = db.students.filter(x => x.id !== id);
-  db.users = db.users.filter(u => u.studentId !== id);
   for (const u of db.users)
     if (Array.isArray(u.studentIds)) u.studentIds = u.studentIds.filter(x => x !== id);
   save();

@@ -230,7 +230,7 @@ document.getElementById('form').addEventListener('submit', e => {
   done.classList.remove('hidden');
   done.innerHTML = readBack
     ? `<b>আবেদন জমা হয়েছে ✔</b><p>ছাত্র: ${esc(app.name)} · ${esc(app.className)}</p>
-       <p>দফতর থেকে যোগাযোগ করা হবে। ভর্তি সম্পন্ন হলে ছাত্রের ইউজার আইডি ও পাসওয়ার্ড দেওয়া হবে।</p>`
+       <p>দফতর থেকে যোগাযোগ করা হবে। ভর্তি সম্পন্ন হলে অভিভাবকের ইউজার আইডি ও পাসওয়ার্ড দেওয়া হবে।</p>`
     : '<b>জমা হয়নি, আবার চেষ্টা করুন।</b>';
   e.target.reset();
   clearPhoto();
