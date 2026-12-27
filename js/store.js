@@ -182,6 +182,7 @@ function saveDB(db) {
       toast('সার্ভারে সেভ হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন');
     }
   });
+  return serverSaveChain;
 }
 function pickPublic(db) {
   return { settings: db.settings, sections: db.sections, fees: db.fees,
@@ -214,6 +215,35 @@ async function uploadPhoto(dataUrl, folder) {
   } catch (e) {
     console.warn('photo bucket upload failed, keeping inline photo', e);
     return dataUrl;
+  }
+}
+// Bucket path from a public photo URL, or '' for external/inline photos.
+function photoBucketPath(url) {
+  const marker = '/storage/v1/object/public/' + PHOTO_BUCKET + '/';
+  const i = String(url || '').indexOf(marker);
+  if (i < 0) return '';
+  return decodeURIComponent(String(url).slice(i + marker.length).split(/[?#]/)[0]);
+}
+// Delete a replaced/removed photo from the server bucket so old profile
+// photos do not pile up. Admin-only: the delete policy checks the admin
+// session token header (see supabase-photo-delete.sql). Best-effort:
+// returns false (and keeps going) if the policy SQL has not run yet.
+async function deletePhotoFromServer(url) {
+  const path = photoBucketPath(url);
+  const s = session();
+  if (!path || !serverEnabled() || !s || !s.token || s.role !== 'admin') return false;
+  try {
+    const r = await fetch(SUPABASE_URL + '/storage/v1/object/' + PHOTO_BUCKET + '/' + path, {
+      method: 'DELETE',
+      headers: { apikey: SUPABASE_ANON_KEY,
+        Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+        'x-jamiya-token': s.token }
+    });
+    if (!r.ok) throw new Error('photo delete ' + r.status);
+    return true;
+  } catch (e) {
+    console.warn('old photo delete failed', e);
+    return false;
   }
 }
 async function rpc(name, args) {

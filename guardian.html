@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-guardian-notify">
+<link rel="stylesheet" href="css/style.css?v=20261227-guardian-feeview">
 <link rel="stylesheet" href="css/logo.css?v=20261227-logo">
-<script src="js/store.js?v=20261227-jamatfee"></script>
+<script src="js/store.js?v=20261227-photoinput"></script>
 <script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
 </head>
 <body>
@@ -39,6 +39,7 @@
       <button class="g-menu-link" type="button" onclick="logout()">লগআউট</button>
     </nav>
   </header>
+  <div class="main-view">
   <div class="topbar"><h1>অভিভাবক প্যানেল</h1>
     <span class="top-actions"><span class="tag" id="who"></span></span></div>
   <p class="note" style="text-align:left">আসসালামু আলাইকুম। আপনার ছাত্রদের তথ্য এখানে দেখা যাবে।</p>
@@ -49,6 +50,10 @@
     <div id="apps"></div>
   </div>
 
+  </div>
+  <div id="feeView" class="hidden">
+  <div class="topbar"><h1>বেতন</h1>
+    <span class="top-actions"><button class="btn small ghost" type="button" id="feeBack">মেইন পেজে ফিরুন</button></span></div>
   <h3 id="secFee">বেতন দিন</h3>
   <div class="card fee-card">
     <ol class="fee-steps">
@@ -98,6 +103,8 @@
   <h3 id="secReceipts">আগের বেতনের রশিদ</h3>
   <div id="feeHistory"><p>লোড হচ্ছে…</p></div>
 
+  </div>
+  <div class="main-view">
   <h3 id="secResult">ফলাফল</h3>
   <div id="results"></div>
   <h3 id="secNotices">নোটিশ</h3>
@@ -107,6 +114,7 @@
     <label>নতুন পাসওয়ার্ড</label><input name="password" type="password" required>
     <p class="row"><button class="btn small ghost">পাসওয়ার্ড সেভ</button></p>
   </form>
+  </div>
 </div>
 <script>
 let db = loadDB();
@@ -132,7 +140,7 @@ function studentCard(st) {
       <div class="cv-title">
         <b>${esc(st.name)}</b>
         ${sub ? `<p>${esc(sub)}</p>` : ''}
-        <p class="cv-chips">${st.status ? `<span class="tag">${esc(st.status)}</span>` : ''}${st.monthlyFee ? `<span class="tag cv-fee">ধার্য বেতন ${feeMoney(st.monthlyFee)} / মাস</span>` : ''}</p>
+        <p class="cv-chips">${st.status ? `<span class="tag">${esc(st.status)}</span>` : ''}</p>
       </div>
     </div>
     ${cvSection('ব্যক্তিগত তথ্য', [
@@ -414,6 +422,37 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeGMenu(); closeGNotify(); }
 });
+// Fee lives only behind the menu "বেতন" button: the main page shows no
+// fee form, receipt or history. Other menu items return to main view.
+function showFeeView(targetId) {
+  document.querySelectorAll('.main-view').forEach(el => el.classList.add('hidden'));
+  document.getElementById('feeView').classList.remove('hidden');
+  const target = targetId && document.getElementById(targetId);
+  if (target) target.scrollIntoView({ block: 'start' });
+  else window.scrollTo({ top: 0 });
+}
+function showMainView(targetId) {
+  document.getElementById('feeView').classList.add('hidden');
+  document.querySelectorAll('.main-view').forEach(el => el.classList.remove('hidden'));
+  const target = targetId && document.getElementById(targetId);
+  if (target) target.scrollIntoView({ block: 'start' });
+  else window.scrollTo({ top: 0 });
+}
+document.getElementById('feeBack').addEventListener('click', () => {
+  history.replaceState(null, '', location.pathname);
+  showMainView();
+});
+document.querySelectorAll('.g-menu a[href^="#"], .g-notify a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const id = a.getAttribute('href').slice(1);
+    e.preventDefault();
+    history.replaceState(null, '', '#' + id);
+    if (id === 'secFee' || id === 'secReceipts') showFeeView(id);
+    else showMainView(id);
+  });
+});
+if (location.hash === '#secFee' || location.hash === '#secReceipts')
+  showFeeView(location.hash.slice(1));
 render();
 loadFeeHistory();
 </script>

@@ -43,36 +43,73 @@ const taka = n => { const v = Number(n); return Number.isFinite(v) && v > 0 ? '�
 const tagClass = st => st === 'নতুন আবেদন' ? 'tag warn' : st === 'বাতিল' ? 'tag off' : 'tag';
 
 function save() { saveDB(db); db = loadDB(); render(); }
-// Shrink an uploaded photo (max 1280px, JPEG) before bucket upload.
-function shrinkImage(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
-        const cv = document.createElement('canvas');
-        cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
-        cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
-        const ctx = cv.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-        ctx.drawImage(img, 0, 0, cv.width, cv.height);
-        URL.revokeObjectURL(url);
-        resolve(cv.toDataURL('image/jpeg', 0.82));
-      } catch (err) { URL.revokeObjectURL(url); reject(err); }
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image load failed')); };
-    img.src = url;
-  });
-}
+// Gallery photos: tap the photo box to add, tap a photo to change it.
+// Every photo is auto-shrunk under 0.5 MB; "রিসাইজ করুন" opens the
+// zoom/drag editor. Replacing or deleting a photo also deletes the old
+// file from the server bucket.
+let stagedPhotos = []; // { id, dataUrl, file, state } not yet saved
+let stagedCaption = '';
+let galleryTarget = null; // { type: 'staged' | 'existing', id }
 function editPhotoCap(id) {
   const p = (db.photos || []).find(x => x.id === id); if (!p) return;
   const cap = prompt('ছবির নিচের লেখা', p.caption || ''); if (cap === null) return;
   p.caption = cap.trim(); save(); toast('সেভ হয়েছে ✔');
 }
-function delPhoto(id) {
-  if (!confirm('ছবিটি মুছে ফেলবেন?')) return;
-  db.photos = (db.photos || []).filter(x => x.id !== id); save();
+async function deleteOldGalleryPhoto(oldSrc) {
+  if (!oldSrc) return;
+  const stillUsed = (db.photos || []).some(x => x.src === oldSrc)
+    || [...db.students, ...db.applications].some(x => x.photo === oldSrc);
+  if (!stillUsed) await deletePhotoFromServer(oldSrc);
+}
+async function delPhoto(id) {
+  const p = (db.photos || []).find(x => x.id === id); if (!p) return;
+  if (!confirm('ছবিটি মুছে ফেলবেন? সার্ভার থেকেও ডিলিট হবে।')) return;
+  const oldSrc = p.src;
+  db.photos = (db.photos || []).filter(x => x.id !== id);
+  await saveDB(db); db = loadDB(); render();
+  await deleteOldGalleryPhoto(oldSrc);
+  toast('ছবি মুছে গেছে ✔');
+}
+function pickGalleryOne(type, id) {
+  galleryTarget = { type, id };
+  const input = document.getElementById('galleryOneInput');
+  if (input) input.click();
+}
+function removeStaged(id) {
+  stagedPhotos = stagedPhotos.filter(x => x.id !== id);
+  render();
+}
+async function resizeStaged(id) {
+  const item = stagedPhotos.find(x => x.id === id); if (!item) return;
+  try {
+    const out = await openPhotoEditor(item.file || item.dataUrl,
+      { passport: false, state: item.state });
+    if (!out) return;
+    item.dataUrl = out.dataUrl; item.state = out.state; render();
+    toast('রিসাইজ হয়েছে ✔ ' + photoSizeText(item.dataUrl) + ' (০.৫ MB-র ছোট)');
+  } catch (err) {
+    console.warn('gallery resize failed', err);
+    toast('এই ছবি রিসাইজ করা যায়নি');
+  }
+}
+async function replaceGalleryPhoto(id, dataUrl) {
+  const p = (db.photos || []).find(x => x.id === id); if (!p) return;
+  const oldSrc = p.src;
+  p.src = await uploadPhoto(dataUrl, 'gallery');
+  await saveDB(db); db = loadDB(); render();
+  if (p.src !== oldSrc) await deleteOldGalleryPhoto(oldSrc);
+  toast('ছবি বদলে গেছে ✔ পুরনো ছবি সার্ভার থেকে ডিলিট হয়েছে');
+}
+async function resizeGalleryPhoto(id) {
+  const p = (db.photos || []).find(x => x.id === id); if (!p) return;
+  try {
+    const out = await openPhotoEditor(p.src, { passport: false });
+    if (!out) return;
+    await replaceGalleryPhoto(id, out.dataUrl);
+  } catch (err) {
+    console.warn('gallery resize failed', err);
+    toast('এই ছবি রিসাইজ করা যায়নি');
+  }
 }
 
 // ---- Transaction list (SMS-recorded payments, from the server) ----
@@ -232,12 +269,26 @@ function render() {
   document.getElementById('tab-content').innerHTML = `
     <h3>ছবি যোগ করুন</h3>
     <form id="photoForm" class="form-card">
-      <label>ফোন/কম্পিউটার থেকে ছবি বেছে নিন (একসাথে অনেকগুলোও হবে)</label>
-      <input type="file" name="files" accept="image/*" multiple>
+      <input id="galleryInput" type="file" accept="image/*" multiple hidden>
+      <input id="galleryOneInput" type="file" accept="image/*" hidden>
+      <div id="galleryTap" class="photo-tap wide" role="button" tabindex="0"
+        aria-label="ছবিতে ট্যাপ করে ছবি যোগ করুন">
+        <span class="photo-plus">+</span>
+        <span class="photo-tap-text">ছবিতে ট্যাপ করে ছবি যোগ করুন (একসাথে অনেকগুলোও হবে)</span>
+      </div>
+      ${stagedPhotos.length ? `<div class="photo-admin-grid" style="margin-top:12px">${stagedPhotos.map(x => `
+        <figure class="photo-admin">
+          <img src="${x.dataUrl}" alt="নতুন ছবি" title="ট্যাপ করে ছবি পরিবর্তন করুন"
+            onclick="pickGalleryOne('staged','${x.id}')" style="cursor:pointer">
+          <figcaption>${photoSizeText(x.dataUrl)} · ০.৫ MB-র ছোট ✔</figcaption>
+          <div class="row">
+            <button class="btn small ghost" type="button" onclick="resizeStaged('${x.id}')">রিসাইজ করুন</button>
+            <button class="btn small danger" type="button" onclick="removeStaged('${x.id}')">বাদ দিন</button>
+          </div></figure>`).join('')}</div>` : ''}
       <label>ছবির নিচের লেখা (ইচ্ছা হলে)</label>
-      <input name="caption" placeholder="যেমন: মাদ্রাসা প্রাঙ্গণ">
+      <input name="caption" id="galleryCaption" value="${esc(stagedCaption)}" placeholder="যেমন: মাদ্রাসা প্রাঙ্গণ">
       <p class="row"><button class="btn small">ছবি যোগ করুন</button></p>
-      <p class="meta">ছবি ছোট করে Supabase Storage বাকেটে (jamiya-photos) সেভ হয়, হোম পেজে “মাদ্রাসার ছবি” অংশে দেখাবে।</p>
+      <p class="meta">ছবিতে ট্যাপ করলেই যোগ/পরিবর্তন হবে। প্রতিটি ছবি নিজে থেকে ০.৫ MB-র ছোট হয়ে Supabase Storage বাকেটে (jamiya-photos) সেভ হয়, হোম পেজে “মাদ্রাসার ছবি” অংশে দেখাবে। ছবি বদলালে পুরনো ছবি সার্ভার থেকে অটো ডিলিট হবে।</p>
     </form>
     <form id="photoUrlForm" class="form-card">
       <label>অথবা ছবির লিংক (URL)</label>
@@ -247,10 +298,15 @@ function render() {
       <p class="row"><button class="btn small">লিংক থেকে ছবি যোগ</button></p>
     </form>
     ${db.photos && db.photos.length ? `<div class="photo-admin-grid">${db.photos.map(p => `
-      <figure class="photo-admin"><img src="${esc(p.src)}" alt="${esc(p.caption || '')}">
+      <figure class="photo-admin">
+        <img src="${esc(p.src)}" alt="${esc(p.caption || '')}" title="ট্যাপ করে ছবি পরিবর্তন করুন"
+          onclick="pickGalleryOne('existing','${p.id}')" style="cursor:pointer">
         <figcaption>${esc(p.caption || '')}</figcaption>
-        <div class="row"><button class="btn small ghost" onclick="editPhotoCap('${p.id}')">লেখা বদলান</button>
-        <button class="btn small danger" onclick="delPhoto('${p.id}')">মুছুন</button></div></figure>`).join('')}</div>`
+        <div class="row">
+          <button class="btn small ghost" onclick="resizeGalleryPhoto('${p.id}')">রিসাইজ করুন</button>
+          <button class="btn small ghost" onclick="editPhotoCap('${p.id}')">লেখা বদলান</button>
+          <button class="btn small danger" onclick="delPhoto('${p.id}')">মুছুন</button>
+        </div></figure>`).join('')}</div>`
       : '<div class="empty">এখনো কোনো ছবি যোগ করা হয়নি।</div>'}
     <h3>মাদ্রাসার তথ্য</h3>
     <form id="setForm" class="form-card">
@@ -302,33 +358,77 @@ function render() {
     <form id="noticeForm" class="form-card"><label>নোটিশের শিরোনাম</label><input name="title" required>
       <label>বিবরণ</label><textarea name="body" required></textarea>
       <p class="row"><button class="btn small">নোটিশ যোগ</button></p></form>`;
+  const galleryTap = document.getElementById('galleryTap');
+  const galleryInput = document.getElementById('galleryInput');
+  const galleryOneInput = document.getElementById('galleryOneInput');
+  galleryTap.addEventListener('click', () => galleryInput.click());
+  galleryTap.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); galleryInput.click(); }
+  });
+  document.getElementById('galleryCaption').addEventListener('input', e => {
+    stagedCaption = e.target.value;
+  });
+  galleryInput.addEventListener('change', async () => {
+    const files = [...galleryInput.files].filter(x => x.type.startsWith('image/'));
+    galleryInput.value = '';
+    if (!files.length) return;
+    try {
+      for (const file of files)
+        stagedPhotos.push({ id: uid('st'), dataUrl: await processPhotoFile(file, false),
+          file, state: null });
+      render();
+      toast(bn(files.length) + 'টি ছবি তৈরি ✔ প্রতিটি ০.৫ MB-র ছোট। “ছবি যোগ করুন” চাপুন।');
+    } catch (err) {
+      console.warn('gallery photo process failed', err);
+      toast('ছবিটা পড়া যায়নি, অন্য ছবি দিন');
+    }
+  });
+  galleryOneInput.addEventListener('change', async () => {
+    const file = galleryOneInput.files && galleryOneInput.files[0];
+    galleryOneInput.value = '';
+    if (!file || !galleryTarget) return;
+    if (!file.type.startsWith('image/')) { toast('শুধু ছবি দেওয়া যাবে'); return; }
+    const target = galleryTarget; galleryTarget = null;
+    try {
+      const dataUrl = await processPhotoFile(file, false);
+      if (target.type === 'staged') {
+        const item = stagedPhotos.find(x => x.id === target.id);
+        if (item) { item.dataUrl = dataUrl; item.file = file; item.state = null; }
+        render();
+        toast('ছবি বদলে গেছে ✔ ' + photoSizeText(dataUrl) + ' (০.৫ MB-র ছোট)');
+      } else {
+        await replaceGalleryPhoto(target.id, dataUrl);
+      }
+    } catch (err) {
+      console.warn('gallery photo change failed', err);
+      toast('ছবিটা পড়া যায়নি, অন্য ছবি দিন');
+    }
+  });
   document.getElementById('photoForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const f = new FormData(e.target);
-    const files = [...e.target.files.files].filter(x => x.type.startsWith('image/'));
-    if (!files.length) { toast('আগে ছবি বেছে নিন'); return; }
-    const caption = String(f.get('caption') || '').trim();
+    if (!stagedPhotos.length) { toast('আগে ছবিতে ট্যাপ করে ছবি যোগ করুন'); return; }
+    const caption = stagedCaption.trim();
     const btn = e.target.querySelector('button');
     if (btn.disabled) return;
     btn.disabled = true; btn.textContent = 'যোগ হচ্ছে…';
     try {
       const have = new Set((db.photos || []).map(p => p.src));
       const added = [];
-      for (const file of files) {
-        const shrunk = await shrinkImage(file);
-        if (have.has(shrunk)) continue;
-        const src = await uploadPhoto(shrunk, 'gallery');
-        have.add(shrunk); have.add(src);
+      for (const item of stagedPhotos) {
+        if (have.has(item.dataUrl)) continue;
+        const src = await uploadPhoto(item.dataUrl, 'gallery');
+        have.add(item.dataUrl); have.add(src);
         added.push({ id: uid('ph'), src, caption });
       }
       if (!added.length) { render(); toast('এই ছবি আগেই যোগ করা আছে'); return; }
       db.photos = (db.photos || []).concat(added);
+      stagedPhotos = []; stagedCaption = '';
       saveDB(db); db = loadDB(); render();
       toast(bn(added.length) + 'টি ছবি যোগ হয়েছে ✔ হোম পেজে দেখাবে');
     } catch (err) {
       console.warn('photo add failed', err);
       db = loadDB(); render();
-      toast('ছবি সেভ হয়নি — ব্রাউজারে জায়গা কম। ছোট/কম ছবি দিন।');
+      toast('ছবি সেভ হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন।');
     }
   });
   document.getElementById('photoUrlForm').addEventListener('submit', e => {

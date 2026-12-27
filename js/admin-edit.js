@@ -3,6 +3,10 @@
 // two records are linked, an update is applied to both so the admin,
 // teacher and guardian panels never show different form information.
 let editingRecord = null; // { kind: 'application' | 'student', id }
+let editPhotoData = '';   // new/resized photo (data URL) waiting to save
+let editPhotoFile = null; // original picked file, for re-resize
+let editPhotoState = null;
+let editPhotoRemoved = false;
 
 const FORM_FIELDS = [
   'name', 'nameEn', 'dob', 'birthReg', 'blood', 'className',
@@ -25,12 +29,14 @@ function isEditing(kind, id) {
 }
 function startEditRecord(kind, id) {
   editingRecord = { kind, id };
+  editPhotoData = ''; editPhotoFile = null; editPhotoState = null; editPhotoRemoved = false;
   render();
   const form = document.getElementById('editRecordForm');
   if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function cancelEditRecord() {
   editingRecord = null;
+  editPhotoData = ''; editPhotoFile = null; editPhotoState = null; editPhotoRemoved = false;
   render();
 }
 // Older approved applications have no explicit student link. Infer it
@@ -82,13 +88,16 @@ function editRecordForm(kind, record) {
     <h4 class="edit-sec">ফরমের সব তথ্য আপডেট করুন</h4>
     <p class="meta">ছবি, নাম, জন্মতারিখ, বাবা-মা, অভিভাবক, দুই ঠিকানা ও আগের পড়াশোনা—সব বদলানো যাবে। সেভ করলে সার্ভারে আপডেট হবে।</p>
     <div class="edit-photo">
-      ${r.photo ? `<img id="editPhotoPreview" src="${esc(r.photo)}" alt="ছাত্রের ছবি">`
-        : '<img id="editPhotoPreview" class="hidden" alt="ছাত্রের ছবি">'}
       <div>
-        <label>ছাত্রের ছবি বদলান</label>
-        <input id="editPhotoInput" type="file" accept="image/*">
-        ${r.photo ? '<label class="edit-check"><input id="editPhotoRemove" type="checkbox"> বর্তমান ছবি বাদ দিন</label>' : ''}
-        <p class="meta">নতুন ছবি দিলে আগের ছবির জায়গায় বসবে। ছবি নিজে থেকে ছোট করে সেভ হবে।</p>
+        <label>ছাত্রের ছবি</label>
+        <input id="editPhotoInput" type="file" accept="image/*" hidden>
+        <div id="editPhotoTap" class="photo-tap" role="button" tabindex="0"
+          aria-label="ছবিতে ট্যাপ করে ছবি যোগ বা পরিবর্তন করুন"></div>
+        <div class="photo-actions" id="editPhotoActions">
+          <button class="btn small ghost" id="editPhotoResize" type="button">রিসাইজ করুন</button>
+          <button class="btn small danger" id="editPhotoRemove" type="button">ছবি বাদ দিন</button>
+        </div>
+        <p class="meta" id="editPhotoHint">ছবিতে ট্যাপ করলেই নতুন ছবি বসবে, পুরনো ছবি সার্ভার থেকে অটো ডিলিট হবে। পাসপোর্ট সাইজে নিজে থেকে ০.৫ MB-র ছোট হবে।</p>
       </div>
     </div>
     <h4 class="edit-sec">ছাত্রের তথ্য</h4>
@@ -189,25 +198,6 @@ function composeEditAddress(values, prefix) {
     .filter(part => values[prefix + part])
     .map(part => labels[part] + ': ' + values[prefix + part]).join(', ');
 }
-function shrinkStudentPhoto(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const scale = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight));
-        const cv = document.createElement('canvas');
-        cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
-        cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
-        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-        URL.revokeObjectURL(url);
-        resolve(cv.toDataURL('image/jpeg', 0.82));
-      } catch (err) { URL.revokeObjectURL(url); reject(err); }
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image load failed')); };
-    img.src = url;
-  });
-}
 function syncGuardianAccount(student, values) {
   if (!student) return;
   const guardians = db.users.filter(u => u.role === 'guardian'
@@ -237,16 +227,14 @@ async function saveEditRecord(form) {
   const fee = Number(f.get('monthlyFee'));
   values.monthlyFee = fee > 0 ? fee : '';
 
-  const photoInput = document.getElementById('editPhotoInput');
-  const photoFile = photoInput && photoInput.files && photoInput.files[0];
-  if (photoFile) {
-    if (!photoFile.type.startsWith('image/')) { toast('শুধু ছবি দেওয়া যাবে'); return; }
-    try { values.photo = await uploadPhoto(await shrinkStudentPhoto(photoFile), 'students'); }
-    catch (err) { console.warn('student photo update failed', err); toast('ছবিটা পড়া যায়নি, অন্য ছবি দিন'); return; }
-  } else if (document.getElementById('editPhotoRemove')?.checked) {
+  const oldPhoto = record.photo || '';
+  if (editPhotoData) {
+    try { values.photo = await uploadPhoto(editPhotoData, 'students'); }
+    catch (err) { console.warn('student photo update failed', err); toast('ছবিটা সেভ হয়নি, আবার চেষ্টা করুন'); return; }
+  } else if (editPhotoRemoved) {
     values.photo = '';
   } else {
-    values.photo = record.photo || '';
+    values.photo = oldPhoto;
   }
 
   const linked = linkedRecord(kind, record);
@@ -266,7 +254,16 @@ async function saveEditRecord(form) {
   }
   syncGuardianAccount(student, values);
   editingRecord = null;
-  save();
+  editPhotoData = ''; editPhotoFile = null; editPhotoState = null; editPhotoRemoved = false;
+  await saveDB(db); db = loadDB(); render();
+  // New profile photo saved: delete the old one from the server bucket,
+  // unless another record still points at the same file.
+  if (oldPhoto && values.photo !== oldPhoto) {
+    const stillUsed = [...db.students, ...db.applications]
+      .some(x => x.photo === oldPhoto)
+      || (db.photos || []).some(x => x.src === oldPhoto);
+    if (!stillUsed) await deletePhotoFromServer(oldPhoto);
+  }
   toast('ফরমের সব তথ্য আপডেট হয়েছে ✔');
 }
 function initEditForm() {
@@ -287,16 +284,64 @@ function initEditForm() {
   }
   document.getElementById('editSameAddress').addEventListener('change', syncEditAddress);
   syncEditAddress();
+  const record = recordByKind(form.dataset.kind, form.dataset.id);
+  const linked = linkedRecord(form.dataset.kind, record);
+  const currentPhoto = () => editPhotoRemoved ? ''
+    : (editPhotoData || (record && record.photo) || (linked && linked.photo) || '');
+  const tap = document.getElementById('editPhotoTap');
+  const actions = document.getElementById('editPhotoActions');
+  const hint = document.getElementById('editPhotoHint');
+  function drawEditPhoto() {
+    const src = currentPhoto();
+    tap.innerHTML = src
+      ? `<img src="${esc(src)}" alt="ছাত্রের ছবি"><span class="photo-change">ট্যাপ করে ছবি পরিবর্তন করুন</span>`
+      : '<span class="photo-plus">+</span><span class="photo-tap-text">ছবিতে ট্যাপ করে<br>ছবি যোগ করুন</span>';
+    actions.classList.toggle('hidden', !src);
+  }
   const photoInput = document.getElementById('editPhotoInput');
-  photoInput.addEventListener('change', () => {
-    const file = photoInput.files && photoInput.files[0];
-    const preview = document.getElementById('editPhotoPreview');
-    if (!file || !preview) return;
-    preview.src = URL.createObjectURL(file);
-    preview.classList.remove('hidden');
-    const remove = document.getElementById('editPhotoRemove');
-    if (remove) remove.checked = false;
+  tap.addEventListener('click', () => photoInput.click());
+  tap.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); photoInput.click(); }
   });
+  photoInput.addEventListener('change', async () => {
+    const file = photoInput.files && photoInput.files[0];
+    photoInput.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { toast('শুধু ছবি দেওয়া যাবে'); return; }
+    hint.textContent = 'ছবি তৈরি হচ্ছে…';
+    try {
+      editPhotoData = await processPhotoFile(file, true);
+      editPhotoFile = file; editPhotoState = null; editPhotoRemoved = false;
+      drawEditPhoto();
+      hint.textContent = 'নতুন ছবি বসেছে ✔ পাসপোর্ট সাইজ, ' + photoSizeText(editPhotoData)
+        + ' (০.৫ MB-র ছোট)। সেভ করলে পুরনো ছবি সার্ভার থেকে অটো ডিলিট হবে।';
+    } catch (err) {
+      console.warn('student photo process failed', err);
+      toast('ছবিটা পড়া যায়নি, অন্য ছবি দিন');
+    }
+  });
+  document.getElementById('editPhotoResize').addEventListener('click', async () => {
+    const src = currentPhoto();
+    if (!src) return;
+    try {
+      const out = await openPhotoEditor(editPhotoFile || src,
+        { passport: true, state: editPhotoState });
+      if (!out) return;
+      editPhotoData = out.dataUrl; editPhotoState = out.state; editPhotoRemoved = false;
+      drawEditPhoto();
+      hint.textContent = 'রিসাইজ হয়েছে ✔ ছবির সাইজ ' + photoSizeText(editPhotoData)
+        + ' (০.৫ MB-র ছোট)। সেভ করলে পুরনো ছবি সার্ভার থেকে অটো ডিলিট হবে।';
+    } catch (err) {
+      console.warn('student photo resize failed', err);
+      toast('এই ছবি রিসাইজ করা যায়নি');
+    }
+  });
+  document.getElementById('editPhotoRemove').addEventListener('click', () => {
+    editPhotoData = ''; editPhotoFile = null; editPhotoState = null; editPhotoRemoved = true;
+    drawEditPhoto();
+    hint.textContent = 'ছবি বাদ দেওয়া হয়েছে। সেভ করলে পুরনো ছবি সার্ভার থেকে অটো ডিলিট হবে।';
+  });
+  drawEditPhoto();
   form.addEventListener('submit', e => {
     e.preventDefault();
     saveEditRecord(form);

@@ -13,12 +13,16 @@
 <form id="form">
   <h3 class="form-sec">ছাত্রের তথ্য</h3>
   <label>ছাত্রের ছবি</label>
-  <input id="photoInput" type="file" accept="image/*">
-  <div id="photoBox" class="photo-box hidden">
-    <img id="photoPreview" alt="ছাত্রের ছবি">
+  <input id="photoInput" type="file" accept="image/*" hidden>
+  <div id="photoTap" class="photo-tap" role="button" tabindex="0" aria-label="ছবিতে ট্যাপ করে ছবি যোগ বা পরিবর্তন করুন">
+    <span class="photo-plus">+</span>
+    <span class="photo-tap-text">ছবিতে ট্যাপ করে<br>ছবি যোগ করুন</span>
+  </div>
+  <div class="photo-actions hidden" id="photoActions">
+    <button class="btn small ghost" id="photoResize" type="button">রিসাইজ করুন</button>
     <button class="btn small danger" id="photoRemove" type="button">ছবি বাদ দিন</button>
   </div>
-  <p class="pledge-hint" id="photoHint">ফোন থেকে ছাত্রের ছবি বেছে দিন। ছবি নিজে থেকে ছোট করে সেভ হবে।</p>
+  <p class="pledge-hint" id="photoHint">ছবিতে ট্যাপ করলেই ছবি যোগ/পরিবর্তন হবে। পাসপোর্ট সাইজে নিজে থেকে ০.৫ MB-র ছোট হয়ে সেভ হবে।</p>
   <label>ছাত্রের নাম (বাংলায়) *</label><input name="name" required>
   <label>ছাত্রের নাম (ইংরেজিতে)</label><input name="nameEn">
   <label>জন্মতারিখ *</label><input name="dob" type="date" required>
@@ -74,7 +78,8 @@
 <div id="done" class="card hidden" style="margin-top:18px"></div>
 </main>
 <footer><b>জামিয়া কুরআনিয়া ইমদাদিয়া</b><br>দফতর: ০১৩৪২৭৩৯৭৩৫</footer>
-<script src="js/store.js?v=20261227-photobucket"></script>
+<script src="js/store.js?v=20261227-photoinput"></script>
+<script src="js/photo.js?v=20261227-photoinput"></script>
 <script src="js/bd-address.js?v=20261227-dropdown"></script>
 <script>
 const db = loadDB();
@@ -168,37 +173,58 @@ function composeAddress(app, prefix) {
     .map(k => labels[k] + ': ' + app[prefix + k]).join(', ');
 }
 let photoData = '';
+let photoFile = null;
+let photoState = null;
 const photoInput = document.getElementById('photoInput');
-const photoBox = document.getElementById('photoBox');
-const photoPreview = document.getElementById('photoPreview');
+const photoTap = document.getElementById('photoTap');
+const photoActions = document.getElementById('photoActions');
 const photoHint = document.getElementById('photoHint');
-function clearPhoto() {
-  photoData = ''; photoInput.value = '';
-  photoPreview.removeAttribute('src'); photoBox.classList.add('hidden');
-  photoHint.textContent = 'ফোন থেকে ছাত্রের ছবি বেছে দিন। ছবি নিজে থেকে ছোট করে সেভ হবে।';
+function drawPhotoTap() {
+  photoTap.innerHTML = photoData
+    ? `<img src="${photoData}" alt="ছাত্রের ছবি"><span class="photo-change">ট্যাপ করে ছবি পরিবর্তন করুন</span>`
+    : '<span class="photo-plus">+</span><span class="photo-tap-text">ছবিতে ট্যাপ করে<br>ছবি যোগ করুন</span>';
+  photoActions.classList.toggle('hidden', !photoData);
 }
-document.getElementById('photoRemove').addEventListener('click', clearPhoto);
-photoInput.addEventListener('change', () => {
-  const file = photoInput.files && photoInput.files[0];
-  if (!file) return;
-  if (!file.type.startsWith('image/')) { clearPhoto(); photoHint.textContent = 'শুধু ছবি দেওয়া যাবে।'; return; }
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    const scale = Math.min(1, 600 / Math.max(img.width, img.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(img.width * scale));
-    canvas.height = Math.max(1, Math.round(img.height * scale));
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    photoData = canvas.toDataURL('image/jpeg', 0.82);
-    photoPreview.src = photoData;
-    photoBox.classList.remove('hidden');
-    photoHint.textContent = 'ছবি যোগ হয়েছে ✔';
-    URL.revokeObjectURL(url);
-  };
-  img.onerror = () => { clearPhoto(); photoHint.textContent = 'ছবিটা পড়া যায়নি, অন্য ছবি দিন।'; URL.revokeObjectURL(url); };
-  img.src = url;
+function clearPhoto() {
+  photoData = ''; photoFile = null; photoState = null; photoInput.value = '';
+  drawPhotoTap();
+  photoHint.textContent = 'ছবিতে ট্যাপ করলেই ছবি যোগ/পরিবর্তন হবে। পাসপোর্ট সাইজে নিজে থেকে ০.৫ MB-র ছোট হয়ে সেভ হবে।';
+}
+photoTap.addEventListener('click', () => photoInput.click());
+photoTap.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); photoInput.click(); }
 });
+document.getElementById('photoRemove').addEventListener('click', clearPhoto);
+document.getElementById('photoResize').addEventListener('click', async () => {
+  if (!photoFile && !photoData) return;
+  try {
+    const out = await openPhotoEditor(photoFile || photoData,
+      { passport: true, state: photoState });
+    if (!out) return;
+    photoData = out.dataUrl; photoState = out.state; drawPhotoTap();
+    photoHint.textContent = 'রিসাইজ হয়েছে ✔ ছবির সাইজ ' + photoSizeText(photoData) + ' (০.৫ MB-র ছোট)';
+  } catch (err) {
+    console.warn('photo resize failed', err);
+    photoHint.textContent = 'ছবিটা রিসাইজ করা যায়নি, অন্য ছবি দিন।';
+  }
+});
+photoInput.addEventListener('change', async () => {
+  const file = photoInput.files && photoInput.files[0];
+  photoInput.value = '';
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { photoHint.textContent = 'শুধু ছবি দেওয়া যাবে।'; return; }
+  photoHint.textContent = 'ছবি তৈরি হচ্ছে…';
+  try {
+    photoData = await processPhotoFile(file, true);
+    photoFile = file; photoState = null; drawPhotoTap();
+    photoHint.textContent = 'ছবি যোগ হয়েছে ✔ পাসপোর্ট সাইজ, ' + photoSizeText(photoData)
+      + ' (০.৫ MB-র ছোট)। বড়-ছোট করতে “রিসাইজ করুন” চাপুন।';
+  } catch (err) {
+    console.warn('photo process failed', err);
+    photoHint.textContent = 'ছবিটা পড়া যায়নি, অন্য ছবি দিন।';
+  }
+});
+drawPhotoTap();
 document.getElementById('form').addEventListener('submit', async e => {
   e.preventDefault();
   if (!pledgeCheck.checked) { pledgeCheck.focus(); return; }
