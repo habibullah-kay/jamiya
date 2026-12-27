@@ -272,6 +272,15 @@ async function myFeePayments() {
   const rows = await rpc('jamiya_my_fee_payments', { p_token: s.token });
   return Array.isArray(rows) ? rows : [];
 }
+// Admin transaction list: every SMS-recorded payment (bKash/Nagad/...),
+// newest first, with receipt/student when already verified as fee.
+// See supabase-transactions-list.sql. Returns null when not admin.
+async function adminTransactions() {
+  const s = session();
+  if (!serverEnabled() || !s || !s.token || s.role !== 'admin') return null;
+  const rows = await rpc('jamiya_admin_transactions', { p_token: s.token });
+  return Array.isArray(rows) ? rows : null;
+}
 function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

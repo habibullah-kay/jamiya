@@ -5,8 +5,9 @@ document.getElementById('who').textContent = me ? me.name : '';
 const tabs = document.getElementById('tabs');
 function openTab(name) {
   tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
-  for (const t of ['dash', 'apps', 'students', 'accounts', 'content'])
+  for (const t of ['dash', 'apps', 'students', 'txn', 'accounts', 'content'])
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+  if (name === 'txn' && txnRows === null && !txnLoading) loadTransactions();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 tabs.addEventListener('click', e => {
@@ -56,6 +57,62 @@ function editPhotoCap(id) {
 function delPhoto(id) {
   if (!confirm('ছবিটি মুছে ফেলবেন?')) return;
   db.photos = (db.photos || []).filter(x => x.id !== id); save();
+}
+
+// ---- Transaction list (SMS-recorded payments, from the server) ----
+let txnRows = null;      // null = not loaded yet
+let txnLoading = false;
+const providerName = p => ({ bkash: 'বিকাশ', nagad: 'নগদ', rocket: 'রকেট', upay: 'উপায়', bank: 'ব্যাংক' }[String(p || '').toLowerCase()] || p || '—');
+const txnDate = v => {
+  if (!v) return '';
+  const d = new Date(v);
+  return isNaN(d) ? '' : d.toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' });
+};
+async function loadTransactions(manual) {
+  if (txnLoading) return;
+  txnLoading = true;
+  const body = document.getElementById('txnBody');
+  if (txnRows === null) body.innerHTML = '<div class="empty">লেনদেন আনা হচ্ছে…</div>';
+  try {
+    const rows = await adminTransactions();
+    if (rows === null) throw new Error('not admin');
+    txnRows = rows;
+    const unused = rows.filter(r => r.status !== 'used').length;
+    const badge = document.getElementById('txnCount');
+    badge.textContent = bn(unused);
+    badge.classList.toggle('hidden', !unused);
+    drawTransactions();
+    if (manual) toast('লেনদেন হালনাগাদ হয়েছে ✔');
+  } catch (e) {
+    console.warn('transactions load failed', e);
+    body.innerHTML = '<div class="empty">লেনদেন আনা যায়নি। ইন্টারনেট দেখে “আবার আনুন” চাপুন।'
+      + ' সার্ভারে লেনদেনের সেটআপ (supabase-transactions-list.sql) চালানো না থাকলেও এমন হবে।</div>';
+  } finally { txnLoading = false; }
+}
+function drawTransactions() {
+  const body = document.getElementById('txnBody');
+  if (!body || txnRows === null) return;
+  const q = (document.getElementById('txnSearch').value || '').trim().toLowerCase();
+  const rows = q ? txnRows.filter(r => [r.trx_id, r.sender, r.student_name,
+    r.guardian_name, r.receipt_no, providerName(r.provider)]
+    .some(v => String(v || '').toLowerCase().includes(q))) : txnRows;
+  const sum = list => list.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+  const unused = txnRows.filter(r => r.status !== 'used');
+  const used = txnRows.filter(r => r.status === 'used');
+  const summary = `<div class="stats txn-stats">
+      <div class="stat"><b>${bn(txnRows.length)}</b><span>মোট লেনদেন</span></div>
+      <div class="stat"><b>${bn(unused.length)}</b><span>যাচাই বাকি</span></div>
+      <div class="stat"><b>${bn(used.length)}</b><span>বেতনে যাচাই হয়েছে</span></div>
+      <div class="stat"><b>${taka(sum(txnRows)) || '৳০'}</b><span>মোট টাকা এসেছে</span></div>
+    </div>`;
+  body.innerHTML = summary + (rows.length ? rows.map(r => `<div class="card">
+      <div class="fee-line"><b>${esc(providerName(r.provider))} · ${taka(r.amount) || 'টাকা —'}</b>
+      <span class="${r.status === 'used' ? 'tag' : 'tag warn'}">${r.status === 'used' ? 'বেতনে যাচাই হয়েছে' : 'যাচাই বাকি'}</span></div>
+      <p class="meta">TrxID: <b>${esc(r.trx_id)}</b>${r.sender ? ' · পাঠিয়েছেন: ' + esc(r.sender) : ''}</p>
+      ${txnDate(r.received_at || r.created_at) ? `<p class="meta">সময়: ${esc(txnDate(r.received_at || r.created_at))}</p>` : ''}
+      ${r.receipt_no ? `<p class="meta">রশিদ: ${esc(r.receipt_no)} · ছাত্র: ${esc(r.student_name || '')}${r.class_name ? ' (' + esc(r.class_name) + ')' : ''}${r.month ? ' · মাস: ' + esc(r.month) : ''}${r.guardian_name ? ' · অভিভাবক: ' + esc(r.guardian_name) : ''}</p>` : ''}
+    </div>`).join('')
+    : `<div class="empty">${q ? 'খোঁজা লেখার সাথে মিলে এমন লেনদেন নেই।' : 'এখনো কোনো লেনদেন আসেনি। বিকাশ/নগদে টাকা এলে SMS Forwarder থেকে এখানে দেখাবে।'}</div>`);
 }
 
 function render() {
