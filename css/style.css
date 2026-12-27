@@ -202,3 +202,36 @@ a:active,button:active{outline:none}
   .guardian-panel .card{padding:14px}
   .guardian-panel .guardian-card .detail,.guardian-panel .receipt-card .detail{grid-template-columns:100px 1fr;gap:6px 10px;font-size:14.5px}
 }
+
+/* Guardian panel: CV-style tidy boxes (2026-12-27) */
+.guardian-panel .card{width:100%;box-shadow:0 1px 3px rgba(20,83,45,.06)}
+.guardian-panel .cv-card{padding:0;overflow:hidden;border:1px solid #cfe3d6}
+.guardian-panel .cv-head{display:flex;align-items:center;gap:14px;padding:16px;background:linear-gradient(160deg,#eef6f0,#fff);border-bottom:2px solid var(--gold)}
+.guardian-panel .cv-photo{width:76px;height:90px;flex:0 0 76px;object-fit:cover;border:2px solid #fff;border-radius:12px;box-shadow:0 2px 8px rgba(20,83,45,.16);background:var(--soft)}
+.guardian-panel .cv-initial{display:grid;place-items:center;font-size:34px;font-weight:700;color:var(--green);background:#dcefe2}
+.guardian-panel .cv-title{min-width:0;text-align:left}
+.guardian-panel .cv-title b{display:block;font-size:21px;line-height:1.4;color:var(--green);overflow-wrap:anywhere}
+.guardian-panel .cv-title p{margin-top:2px;font-size:15px;line-height:1.45;color:var(--muted)}
+.guardian-panel .cv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px!important}
+.guardian-panel .cv-fee{background:#fff7df;border-color:#e8d9a8;color:#7a5c12}
+.guardian-panel .cv-sec{padding:12px 16px 4px;text-align:left}
+.guardian-panel .cv-sec:last-child{padding-bottom:14px}
+.guardian-panel .cv-sec h4{font-size:15px;line-height:1.4;color:var(--green);border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:2px}
+.guardian-panel .cv-rows{display:block;margin:0}
+.guardian-panel .cv-rows dt,.guardian-panel .cv-rows dd{display:inline-block;vertical-align:top;font-size:15px;line-height:1.5;padding:6px 0;border-bottom:1px dashed #e3efe7}
+.guardian-panel .cv-rows dt{width:128px;color:var(--green);font-weight:700}
+.guardian-panel .cv-rows dd{width:calc(100% - 132px);margin:0;color:#111;overflow-wrap:anywhere}
+.guardian-panel .cv-rows dt:last-of-type,.guardian-panel .cv-rows dd:last-of-type{border-bottom:0}
+.guardian-panel .list-card b{font-size:17px}
+.guardian-panel .notice-card{border-left:4px solid var(--gold)}
+.guardian-panel .fee-card{padding:16px}
+.guardian-panel .fee-history-card{padding:14px 16px}
+@media(max-width:420px){
+  .guardian-panel .cv-head{gap:12px;padding:14px}
+  .guardian-panel .cv-photo{width:64px;height:76px;flex-basis:64px}
+  .guardian-panel .cv-title b{font-size:19px}
+  .guardian-panel .cv-sec{padding:10px 14px 2px}
+  .guardian-panel .cv-sec:last-child{padding-bottom:12px}
+  .guardian-panel .cv-rows dt{width:108px;font-size:14.5px}
+  .guardian-panel .cv-rows dd{width:calc(100% - 112px);font-size:14.5px}
+}

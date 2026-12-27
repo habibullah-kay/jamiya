@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-guardian-align">
+<link rel="stylesheet" href="css/style.css?v=20261227-guardian-cv">
 <script src="js/store.js?v=20261227-jamatfee"></script>
 <script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
 </head>
@@ -88,28 +88,48 @@ function myUser() { return db.users.find(u => u.id === me.userId); }
 function row(label, value) {
   return value ? `<dt>${label}</dt><dd>${esc(value)}</dd>` : '';
 }
+function cvSection(title, rows) {
+  const body = rows.filter(Boolean).join('');
+  return body ? `<section class="cv-sec"><h4>${title}</h4><dl class="cv-rows">${body}</dl></section>` : '';
+}
 function studentCard(st) {
-  return `<div class="card guardian-card">${st.photo ? `<img class="app-photo" src="${esc(st.photo)}" alt="ছাত্রের ছবি">` : ''}
-    <b>${esc(st.name)}</b> <span class="tag">${esc(st.status || '')}</span>
-    <dl class="detail">
-      ${row('বিভাগ', st.className)}
-      ${row('জামাত', st.jamat)}
-      ${row('ধার্য বেতন', st.monthlyFee ? feeMoney(st.monthlyFee) + ' / মাস' : '')}
-      ${row('ইংরেজি নাম', st.nameEn)}
-      ${row('জন্মতারিখ', st.dob)}
-      ${row('জন্ম নিবন্ধন', st.birthReg)}
-      ${row('রক্তের গ্রুপ', st.blood)}
-      ${row('বাবা', (st.father || '') + (st.fatherPhone ? ' (' + st.fatherPhone + ')' : ''))}
-      ${row('মা', (st.mother || '') + (st.motherPhone ? ' (' + st.motherPhone + ')' : ''))}
-      ${row('অভিভাবক', st.guardian + (st.relation ? ' (' + st.relation + ')' : ''))}
-      ${row('মোবাইল', st.phone)}
-      ${row('বর্তমান ঠিকানা', st.presentAddress || st.address)}
-      ${row('স্থায়ী ঠিকানা', st.permanentAddress)}
-      ${row('আগের মাদ্রাসা', st.prev)}
-      ${row('আগের শ্রেণী', st.prevClass)}
-      ${row('ছাত্রের আপডেট', st.update)}
-      ${row('নোট', st.note)}
-    </dl></div>`;
+  const sub = [st.jamat, st.className].filter(Boolean).join(' · ');
+  const initial = esc(String(st.name || 'ছ').trim().charAt(0));
+  return `<article class="card cv-card">
+    <div class="cv-head">
+      ${st.photo ? `<img class="cv-photo" src="${esc(st.photo)}" alt="ছাত্রের ছবি">`
+                 : `<span class="cv-photo cv-initial" aria-hidden="true">${initial}</span>`}
+      <div class="cv-title">
+        <b>${esc(st.name)}</b>
+        ${sub ? `<p>${esc(sub)}</p>` : ''}
+        <p class="cv-chips">${st.status ? `<span class="tag">${esc(st.status)}</span>` : ''}${st.monthlyFee ? `<span class="tag cv-fee">ধার্য বেতন ${feeMoney(st.monthlyFee)} / মাস</span>` : ''}</p>
+      </div>
+    </div>
+    ${cvSection('ব্যক্তিগত তথ্য', [
+      row('ইংরেজি নাম', st.nameEn),
+      row('জন্মতারিখ', st.dob),
+      row('জন্ম নিবন্ধন', st.birthReg),
+      row('রক্তের গ্রুপ', st.blood)
+    ])}
+    ${cvSection('অভিভাবক ও যোগাযোগ', [
+      row('বাবা', (st.father || '') + (st.fatherPhone ? ' (' + st.fatherPhone + ')' : '')),
+      row('মা', (st.mother || '') + (st.motherPhone ? ' (' + st.motherPhone + ')' : '')),
+      row('অভিভাবক', (st.guardian || '') + (st.relation ? ' (' + st.relation + ')' : '')),
+      row('মোবাইল', st.phone)
+    ])}
+    ${cvSection('ঠিকানা', [
+      row('বর্তমান ঠিকানা', st.presentAddress || st.address),
+      row('স্থায়ী ঠিকানা', st.permanentAddress)
+    ])}
+    ${cvSection('পূর্ব শিক্ষা', [
+      row('আগের মাদ্রাসা', st.prev),
+      row('আগের শ্রেণী', st.prevClass)
+    ])}
+    ${cvSection('আপডেট', [
+      row('ছাত্রের আপডেট', st.update),
+      row('নোট', st.note)
+    ])}
+  </article>`;
 }
 function myStudents() {
   const u = myUser();
@@ -127,10 +147,10 @@ function render() {
   const apps = phone ? db.applications.filter(a => String(a.phone || '').trim() === phone) : [];
   document.getElementById('appsWrap').classList.toggle('hidden', !apps.length);
   document.getElementById('apps').innerHTML = apps.map(a =>
-    `<div class="card"><b>${esc(a.name)}</b> <span class="tag">${esc(a.status)}</span>
+    `<div class="card list-card"><b>${esc(a.name)}</b> <span class="tag">${esc(a.status)}</span>
      <p>${esc(a.className)} · অভিভাবক: ${esc(a.guardian)}</p></div>`).join('');
   document.getElementById('notices').innerHTML = db.notices.length
-    ? db.notices.map(n => `<div class="card"><b>${esc(n.title)}</b><p>${esc(n.body)}</p></div>`).join('')
+    ? db.notices.map(n => `<div class="card list-card notice-card"><b>${esc(n.title)}</b><p>${esc(n.body)}</p></div>`).join('')
     : '<p>নোটিশ নেই।</p>';
   const feeStudent = document.getElementById('feeStudent');
   const selected = feeStudent.value;
