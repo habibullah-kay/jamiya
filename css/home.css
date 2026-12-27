@@ -173,3 +173,84 @@ html.fast-scroll .reveal{opacity:1;transform:none;transition:none!important;tran
 .profile-list li::before{content:"•";color:var(--green2);font-weight:700;line-height:inherit;text-align:left}
 .profile-list li:last-child{margin-bottom:0}
 .profile-list b{color:var(--green)}
+
+/* Responsive home: use tablet/desktop width, keep phone layout (2026-12-28) */
+.menu{overflow-x:auto;scrollbar-width:none}
+.menu::-webkit-scrollbar{display:none}
+.menu a{flex:0 0 auto}
+.intro-text,.intro-welcome{margin-inline:auto}
+@media(min-width:641px){
+  .wrap{max-width:900px;padding-inline:28px}
+  .top,.menu{padding-inline:max(28px,calc((100vw - 900px)/2 + 28px))}
+  .brand b{font-size:20px}
+  .logo{width:50px;height:50px}
+  .menu{justify-content:center;gap:56px;font-size:16px}
+  .intro{padding:38px 20px 10px}
+  .intro-logo{width:96px;height:96px}
+  .intro h1{font-size:48px}
+  .intro-text,.intro-welcome{max-width:760px}
+  .admission{grid-template-columns:170px 1fr}
+  .adm-side{font-size:30px}
+  .adm-body{padding:26px}
+  .adm-body .btn{display:inline-flex;width:calc(50% - 10px);vertical-align:top}
+  .adm-body .btn.outline{margin-left:8px}
+  .panel-card{padding:24px}
+  .profile-list{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+  .photo-grid{grid-template-columns:repeat(3,1fr);gap:14px}
+  .photo img{height:190px}
+  .months{grid-template-columns:repeat(4,1fr);gap:14px}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .section-title{font-size:24px;margin-top:36px}
+  .rules-title{font-size:25px;margin-top:40px}
+  footer{padding:42px 28px}
+}
+@media(min-width:1024px){
+  .wrap{max-width:1120px}
+  .top,.menu{padding-inline:max(28px,calc((100vw - 1120px)/2 + 28px))}
+  .intro h1{font-size:56px}
+  .intro-logo{width:108px;height:108px}
+  .admission{grid-template-columns:210px 1fr}
+  .adm-body h1{font-size:34px}
+  .photo-grid{grid-template-columns:repeat(4,1fr)}
+  .photo img{height:210px}
+  .months{grid-template-columns:repeat(6,1fr)}
+  .month{min-height:104px}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .panel-card{padding:28px}
+}
+@media(max-width:560px){
+  .wrap{padding-inline:14px}
+  .admission{grid-template-columns:104px minmax(0,1fr)}
+  .adm-body{min-width:0;padding:16px 12px}
+  .menu{justify-content:space-between;gap:14px;padding-inline:14px}
+}
+@media(max-width:420px){
+  .top{padding-inline:10px;gap:7px}
+  .brand{gap:6px}
+  .brand .logo{width:36px;height:36px}
+  .brand b{font-size:14px}
+  .brand small{font-size:11px}
+  .guardian{padding:8px 10px;font-size:12.5px}
+  .menu{font-size:14px;gap:12px}
+  .intro{padding-top:20px}
+  .intro-logo{width:76px;height:76px}
+  .panel-card{padding:16px 13px}
+  .dob{gap:6px}
+  .dob select{padding-inline:6px;font-size:15px}
+  .pills{gap:7px}
+  .pills button{padding-inline:6px;font-size:14px}
+}
+@media(max-width:360px){
+  .wrap{padding-inline:10px}
+  .brand small{display:none}
+  .guardian{padding:7px 8px;font-size:12px}
+  .menu{justify-content:flex-start;gap:18px;padding-inline:12px}
+  .admission{grid-template-columns:88px minmax(0,1fr)}
+  .adm-side{font-size:21px;padding-inline:4px}
+  .adm-body h1{font-size:20px}
+  .adm-body p{font-size:14px}
+  .months{gap:7px}
+  .month{padding:10px;min-height:84px}
+  .photo-grid{gap:7px}
+  .photo img{height:112px}
+}

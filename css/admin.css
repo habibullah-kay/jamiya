@@ -100,3 +100,56 @@ body.admin-page{background:#f7fbf8;color:#111;font-family:'Tiro Bangla',serif;li
 /* Student table header sticks below the locked admin header */
 .admin-page .st-table th{top:67px}
 @media(max-width:560px){.admin-page .st-table th{top:63px}}
+
+/* Responsive admin: phone, tablet and desktop (2026-12-28) */
+.admin-shell,.admin-head-in{width:100%}
+.admin-menu{max-width:calc(100vw - 16px)}
+.admin-page .card,.form-card,.dash-hero{min-width:0}
+@media(min-width:641px){
+  .admin-shell{max-width:1020px;padding-inline:24px}
+  .admin-head-in{max-width:1020px;padding-inline:24px}
+  .photo-admin-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .photo-admin img{height:140px}
+}
+@media(min-width:1024px){
+  .admin-shell,.admin-head-in{max-width:1180px}
+  .admin-page .stats{gap:16px}
+  .dash-hero{padding:30px}
+  .dash-hero h2{font-size:30px}
+  .form-card{padding:24px}
+}
+@media(max-width:760px){
+  .form-grid{grid-template-columns:1fr}
+  .admin-page .stats{grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px){
+  .admin-shell{padding-inline:12px}
+  .admin-head-in{padding-inline:12px;gap:9px}
+  .admin-mark{width:40px;height:40px}
+  .admin-title h1{font-size:19px}
+  .admin-title p{font-size:12px}
+  .dash-hero{padding:20px 16px}
+  .dash-hero h2{font-size:22px}
+  .form-card{padding:16px 13px}
+  .txn-tools{align-items:stretch}
+  .photo-admin-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px}
+}
+@media(max-width:420px){
+  .admin-shell{padding-inline:10px}
+  .admin-head-in{padding-inline:10px}
+  .admin-page h3{font-size:18.5px}
+  .admin-page .card{padding:14px 12px}
+  .admin-page .stat{padding:13px 6px}
+  .admin-page .stat b{font-size:24px}
+  .txn-tools{flex-direction:column}
+  .txn-tools .btn{width:100%}
+  .fee-line{flex-wrap:wrap}
+  .photo-admin-grid{grid-template-columns:1fr 1fr}
+  .photo-admin img{height:96px}
+}
+@media(max-width:340px){
+  .admin-mark{display:none}
+  .admin-page .stats{grid-template-columns:1fr}
+  .photo-admin-grid{grid-template-columns:1fr}
+}
+.admin-title{text-align:left}
