@@ -292,3 +292,41 @@ a:active,button:active{outline:none}
   .guardian-panel .receipt-card .detail dt{font-size:14.5px}
   .guardian-panel .receipt-card .detail dd{font-size:15px}
 }
+
+/* Guardian panel: big centred title (2026-12-27) */
+.guardian-panel .topbar{flex-direction:column;align-items:center;text-align:center;gap:8px}
+.guardian-panel .topbar h1{font-size:30px;line-height:1.4;text-align:center}
+.guardian-panel .top-actions{margin-left:0;justify-content:center}
+@media(max-width:420px){
+  .guardian-panel .topbar h1{font-size:27px}
+}
+
+/* Guardian panel: tidy the rest — list/receipt/history/password (2026-12-27) */
+.guardian-panel .list-card{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.guardian-panel .list-card>b{flex:1 1 auto;min-width:0}
+.guardian-panel .list-card p{flex-basis:100%;margin-top:0}
+.guardian-panel .notice-card{display:block}
+.guardian-panel .fee-steps{background:#eef6f0;border:1px solid #d7e8dd;border-radius:12px;padding:12px 14px 12px 36px;margin:0}
+.guardian-panel .fee-steps li:last-child{margin-bottom:0}
+.guardian-panel .fee-status:empty{display:none}
+.guardian-panel #feeForm .row{margin-top:16px}
+.guardian-panel .receipt-head{flex-wrap:nowrap}
+.guardian-panel .receipt-head b{flex:1 1 auto;min-width:0}
+.guardian-panel .receipt-head .tag{flex:0 0 auto;white-space:nowrap}
+.guardian-panel .card p.receipt-title{text-align:center;margin:10px 0 2px}
+.guardian-panel .receipt-card .detail{gap:0;grid-template-columns:118px minmax(0,1fr);margin-top:6px}
+.guardian-panel .receipt-card .detail dt,.guardian-panel .receipt-card .detail dd{padding:7px 0;border-bottom:1px dashed #cfe0d4}
+.guardian-panel .receipt-card .detail dt{padding-right:12px}
+.guardian-panel .receipt-card .detail dt:last-of-type,.guardian-panel .receipt-card .detail dd:last-of-type{border-bottom:0}
+.guardian-panel .receipt-actions{margin-top:14px}
+.guardian-panel .receipt-actions .btn{width:100%;min-height:46px}
+.guardian-panel .fee-history-card{flex-direction:row;align-items:center;text-align:left}
+.guardian-panel .fee-history-card>div{flex:1 1 auto;min-width:0;text-align:left}
+.guardian-panel .fee-history-card .btn{flex:0 0 auto;white-space:nowrap}
+.guardian-panel #feeHistory>p,.guardian-panel #notices>p{background:#fff;border:1px dashed #cfe0d4;border-radius:12px;padding:14px;margin:0 0 12px}
+.guardian-panel #passForm label{margin-top:0}
+.guardian-panel #passForm .row{margin-top:14px}
+.guardian-panel #passForm .btn{width:100%;min-height:48px}
+@media(max-width:420px){
+  .guardian-panel .receipt-card .detail{grid-template-columns:104px minmax(0,1fr)}
+}
