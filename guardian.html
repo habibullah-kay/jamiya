@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-guardian-header">
+<link rel="stylesheet" href="css/style.css?v=20261227-guardian-menu">
 <link rel="stylesheet" href="css/logo.css?v=20261227-logo">
 <script src="js/store.js?v=20261227-jamatfee"></script>
 <script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
@@ -15,20 +15,31 @@
   <header class="g-head">
     <span class="madrasa-logo" aria-hidden="true"></span>
     <span class="g-name"><b id="gMadrasaName">জামিয়া কুরআনিয়া ইমদাদিয়া</b><small id="gMadrasaAddr">আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</small></span>
+    <button class="g-menu-btn" id="gMenuBtn" type="button" aria-label="মেনু" aria-expanded="false" aria-controls="gMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="g-menu hidden" id="gMenu" aria-label="মেনু">
+      <a href="#secStudents">আমার ছাত্র</a>
+      <a href="#secApps">ভর্তি আবেদনের অবস্থা</a>
+      <a href="#secFee">বেতন দিন</a>
+      <a href="#secReceipts">আগের বেতনের রশিদ</a>
+      <a href="#secNotices">নোটিশ</a>
+      <a href="#secPassword">পাসওয়ার্ড বদলান</a>
+      <a class="g-menu-link" href="index.html">হোম</a>
+      <button class="g-menu-link" type="button" onclick="logout()">লগআউট</button>
+    </nav>
   </header>
   <div class="topbar"><h1>অভিভাবক প্যানেল</h1>
-    <span class="top-actions"><span class="tag" id="who"></span>
-    <a class="btn small ghost" href="index.html">হোম</a>
-    <button class="btn small ghost" onclick="logout()">লগআউট</button></span></div>
+    <span class="top-actions"><span class="tag" id="who"></span></span></div>
   <p class="note" style="text-align:left">আসসালামু আলাইকুম। আপনার ছাত্রদের তথ্য এখানে দেখা যাবে।</p>
-  <h3>আমার ছাত্র</h3>
+  <h3 id="secStudents">আমার ছাত্র</h3>
   <div id="students"></div>
   <div id="appsWrap" class="hidden">
-    <h3>ভর্তি আবেদনের অবস্থা</h3>
+    <h3 id="secApps">ভর্তি আবেদনের অবস্থা</h3>
     <div id="apps"></div>
   </div>
 
-  <h3>বেতন দিন</h3>
+  <h3 id="secFee">বেতন দিন</h3>
   <div class="card fee-card">
     <ol class="fee-steps">
       <li>দফতর থেকে দেওয়া বিকাশ / নগদ নম্বরে বা ব্যাংক অ্যাকাউন্টে বেতন পাঠান।</li>
@@ -74,12 +85,12 @@
     <div id="receipt"></div>
   </div>
 
-  <h3>আগের বেতনের রশিদ</h3>
+  <h3 id="secReceipts">আগের বেতনের রশিদ</h3>
   <div id="feeHistory"><p>লোড হচ্ছে…</p></div>
 
-  <h3>নোটিশ</h3>
+  <h3 id="secNotices">নোটিশ</h3>
   <div id="notices"></div>
-  <h3>পাসওয়ার্ড বদলান</h3>
+  <h3 id="secPassword">পাসওয়ার্ড বদলান</h3>
   <form id="passForm" class="card">
     <label>নতুন পাসওয়ার্ড</label><input name="password" type="password" required>
     <p class="row"><button class="btn small ghost">পাসওয়ার্ড সেভ</button></p>
@@ -327,6 +338,17 @@ document.getElementById('passForm').addEventListener('submit', async e => {
   e.target.reset();
   toast('পাসওয়ার্ড বদলেছে ✔');
 });
+const gMenuBtn = document.getElementById('gMenuBtn');
+const gMenu = document.getElementById('gMenu');
+function closeGMenu() { gMenu.classList.add('hidden'); gMenuBtn.setAttribute('aria-expanded', 'false'); }
+gMenuBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  const open = gMenu.classList.toggle('hidden') === false;
+  gMenuBtn.setAttribute('aria-expanded', String(open));
+});
+gMenu.addEventListener('click', e => { if (e.target.closest('a,button')) closeGMenu(); });
+document.addEventListener('click', e => { if (!e.target.closest('.g-head')) closeGMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGMenu(); });
 render();
 loadFeeHistory();
 </script>

@@ -342,3 +342,17 @@ a:active,button:active{outline:none}
   .guardian-panel .g-name b{font-size:18px}
   .guardian-panel .g-name small{font-size:13px}
 }
+
+/* Guardian panel: menu bar at top-right corner of header (2026-12-27) */
+.guardian-panel .g-head{position:sticky}
+.guardian-panel .g-name{flex:1 1 auto}
+.guardian-panel .g-menu-btn{flex:0 0 auto;margin-left:auto;width:44px;height:44px;border:1.5px solid #cfe3d6;border-radius:12px;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.guardian-panel .g-menu-btn svg{width:24px;height:24px;stroke:#14532d;fill:none;stroke-width:2.2;stroke-linecap:round}
+.guardian-panel .g-menu-btn:active{transform:scale(.97)}
+.guardian-panel .g-menu{position:absolute;top:calc(100% + 6px);right:10px;min-width:230px;background:#fff;border:1px solid #dcebe1;border-radius:16px;box-shadow:0 12px 30px rgba(20,83,45,.18);padding:6px;display:grid;z-index:31}
+.guardian-panel .g-menu.hidden{display:none}
+.guardian-panel .g-menu a,.guardian-panel .g-menu button{display:flex;align-items:center;border:0;background:none;width:100%;text-align:left;font-family:inherit;font-size:15.5px;font-weight:700;color:#14532d;padding:11px 14px;border-radius:10px;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.guardian-panel .g-menu a:hover,.guardian-panel .g-menu a:active,.guardian-panel .g-menu button:hover,.guardian-panel .g-menu button:active{background:#eef6f0}
+.guardian-panel .g-menu .g-menu-link{border-top:1px solid #e7f0ea;border-radius:0;color:#111}
+.guardian-panel h3[id]{scroll-margin-top:84px}
+@media(max-width:420px){.guardian-panel .g-menu{right:8px;min-width:210px}.guardian-panel .g-menu-btn{width:40px;height:40px}}
