@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-bigdropdown"></head>
+<link rel="stylesheet" href="css/style.css?v=20261227-review1"></head>
 <body>
 <header><h1>ভর্তি ফরম</h1><div class="addr">জামিয়া কুরআনিয়া ইমদাদিয়া · আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</div>
 </header>
@@ -78,9 +78,9 @@
 <div id="done" class="card hidden" style="margin-top:18px"></div>
 </main>
 <footer><b>জামিয়া কুরআনিয়া ইমদাদিয়া</b><br>দফতর: ০১৩৪২৭৩৯৭৩৫</footer>
-<script src="js/store.js?v=20261227-photoinput"></script>
-<script src="js/photo.js?v=20261227-photoinput"></script>
-<script src="js/bd-address.js?v=20261227-dropdown"></script>
+<script src="js/store.js?v=20261227-review1"></script>
+<script src="js/photo.js?v=20261227-review1"></script>
+<script src="js/bd-address.js?v=20261227-review1"></script>
 <script>
 const db = loadDB();
 document.getElementById('className').innerHTML =
@@ -225,9 +225,24 @@ photoInput.addEventListener('change', async () => {
   }
 });
 drawPhotoTap();
+let submitting = false;
+let uploadedPhotoFor = '', uploadedPhotoUrl = '';
 document.getElementById('form').addEventListener('submit', async e => {
   e.preventDefault();
+  if (submitting) return;
   if (!pledgeCheck.checked) { pledgeCheck.focus(); return; }
+  submitting = true;
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'জমা হচ্ছে…';
+  try { await submitAdmission(e); }
+  catch (err) { console.warn('admission submit failed', err); }
+  finally {
+    submitting = false;
+    submitBtn.textContent = 'আবেদন জমা দিন';
+    syncSubmit();
+  }
+});
+async function submitAdmission(e) {
   const f = new FormData(e.target);
   const app = { id: uid('a'), status: 'নতুন আবেদন', createdAt: new Date().toISOString() };
   for (const k of ['name','nameEn','dob','birthReg','blood','className','father','fatherPhone',
@@ -235,12 +250,37 @@ document.getElementById('form').addEventListener('submit', async e => {
     'presentVillage','presentPost','presentThana','presentDistrict','presentDivision',
     'permanentVillage','permanentPost','permanentThana','permanentDistrict','permanentDivision',
     'prev','prevClass']) app[k] = String(f.get(k) || '').trim();
+  // Normalize Bangla digits / +880 so guardian matching by mobile works.
+  const bnDigits = v => String(v || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  for (const k of ['phone', 'fatherPhone', 'motherPhone']) {
+    let v = bnDigits(app[k]).replace(/[^0-9+]/g, '');
+    if (v.startsWith('+880')) v = '0' + v.slice(4);
+    else if (v.startsWith('880') && v.length === 13) v = '0' + v.slice(3);
+    app[k] = v;
+  }
+  const doneBox = document.getElementById('done');
+  if (!/^01[3-9]\d{8}$/.test(app.phone)) {
+    doneBox.classList.remove('hidden');
+    doneBox.innerHTML = '<b>যোগাযোগের মোবাইল নম্বর ঠিক করে দিন (01 দিয়ে ১১ সংখ্যা)।</b>';
+    doneBox.scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  if (app.dob && new Date(app.dob) > new Date()) {
+    doneBox.classList.remove('hidden');
+    doneBox.innerHTML = '<b>জন্মতারিখ ঠিক করে দিন।</b>';
+    doneBox.scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
   if (sameAddress.checked) for (const k of addrParts) app['permanent' + k] = app['present' + k];
   app.presentAddress = composeAddress(app, 'present');
   app.permanentAddress = composeAddress(app, 'permanent');
   if (!app.guardian) app.guardian = app.father;
   app.address = app.presentAddress;
-  app.photo = photoData ? await uploadPhoto(photoData, 'students') : '';
+  if (photoData && uploadedPhotoFor !== photoData) {
+    uploadedPhotoUrl = await uploadPhoto(photoData, 'students');
+    uploadedPhotoFor = photoData;
+  }
+  app.photo = photoData ? uploadedPhotoUrl : '';
   app.pledge = true;
   if (serverEnabled()) {
     const done = document.getElementById('done');
@@ -251,7 +291,7 @@ document.getElementById('form').addEventListener('submit', async e => {
         ? `<b>আবেদন জমা হয়েছে ✔</b><p>ছাত্র: ${esc(app.name)} · ${esc(app.className)}</p>
            <p>দফতর থেকে যোগাযোগ করা হবে। ভর্তি সম্পন্ন হলে অভিভাবকের ইউজার আইডি ও পাসওয়ার্ড দেওয়া হবে।</p>`
         : '<b>জমা হয়নি, আবার চেষ্টা করুন।</b>';
-      if (savedId) { e.target.reset(); clearPhoto(); syncAddress(); syncSubmit(); }
+      if (savedId) { e.target.reset(); clearPhoto(); uploadedPhotoFor = ''; uploadedPhotoUrl = ''; fillAddress('present'); fillAddress('permanent'); syncAddress(); }
     } catch (err) {
       done.classList.remove('hidden');
       done.innerHTML = '<b>জমা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</b>';
@@ -277,9 +317,10 @@ document.getElementById('form').addEventListener('submit', async e => {
     : '<b>জমা হয়নি, আবার চেষ্টা করুন।</b>';
   e.target.reset();
   clearPhoto();
+  uploadedPhotoFor = ''; uploadedPhotoUrl = '';
+  fillAddress('present'); fillAddress('permanent');
   syncAddress();
-  syncSubmit();
   done.scrollIntoView({ behavior: 'smooth' });
-});
+}
 </script>
 </body></html>

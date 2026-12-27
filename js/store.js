@@ -103,6 +103,11 @@ function loadDB() {
       if (!Array.isArray(db.students)) db.students = [];
       if (!Array.isArray(db.applications)) db.applications = [];
       if (!Array.isArray(db.notices)) db.notices = [];
+      if (!Array.isArray(db.sections)) db.sections = [];
+      if (!Array.isArray(db.fees)) db.fees = [];
+      for (const x of db.sections) if (!Array.isArray(x.points)) x.points = [];
+      for (const k of ['conditions', 'discipline', 'success'])
+        if (!Array.isArray(db.content[k])) db.content[k] = [];
       if (serverEnabled()) return db; // server data is authoritative
       // Older demo data has no guardian account: add the demo one so the
       // guardian panel can be opened (linked to the sample student).
@@ -158,11 +163,13 @@ function loadDB() {
 }
 let serverSaveChain = Promise.resolve();
 let serverDirty = false;
+let serverSavesPending = 0;
 function cacheDB(db) {
   const copy = JSON.parse(JSON.stringify(db));
   if (serverEnabled() && Array.isArray(copy.users))
     for (const u of copy.users) delete u.password;
-  localStorage.setItem(DB_KEY, JSON.stringify(copy));
+  try { localStorage.setItem(DB_KEY, JSON.stringify(copy)); }
+  catch (e) { console.warn('DB cache save failed (storage full?)', e); }
 }
 function saveDB(db) {
   cacheDB(db);
@@ -170,18 +177,24 @@ function saveDB(db) {
   const s = session();
   if (!s || !s.token || s.role !== 'admin') return;
   serverDirty = true;
+  serverSavesPending++;
   const snapshot = JSON.parse(JSON.stringify(db));
-  serverSaveChain = serverSaveChain.then(async () => {
-    try {
-      await rpc('jamiya_save', { p_token: s.token,
-        p_public: pickPublic(snapshot), p_private: pickPrivate(snapshot),
-        p_users: snapshot.users || [] });
-      serverDirty = false;
-    } catch (e) {
-      console.warn('server save failed', e);
-      toast('সার্ভারে সেভ হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন');
-    }
-  });
+  serverSaveChain = serverSaveChain
+    .catch(e => console.warn('previous server save failed', e))
+    .then(async () => {
+      try {
+        await rpc('jamiya_save', { p_token: s.token,
+          p_public: pickPublic(snapshot), p_private: pickPrivate(snapshot),
+          p_users: snapshot.users || [] });
+      } catch (e) {
+        console.warn('server save failed', e);
+        toast('সার্ভারে সেভ হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন');
+        throw e;
+      } finally {
+        serverSavesPending--;
+        serverDirty = serverSavesPending > 0;
+      }
+    });
   return serverSaveChain;
 }
 function pickPublic(db) {
@@ -267,7 +280,22 @@ async function syncFromServer() {
     const state = (s && s.token)
       ? await rpc('jamiya_state', { p_token: s.token })
       : await rpc('jamiya_public', {});
-    if (!state) return;
+    if (!state) {
+      // Session expired or account deleted: do not keep showing the
+      // cached private panel. Clear it and send panels to login.
+      if (s && s.token) {
+        localStorage.removeItem(SESSION_KEY);
+        const page = location.pathname.split('/').pop();
+        const loginFor = { 'admin.html': 'adminj/', 'teacher.html': 'shikkhokj/',
+          'guardian.html': 'login.html?role=guardian',
+          'guardian-fee.html': 'login.html?role=guardian',
+          'guardian-result.html': 'login.html?role=guardian',
+          'guardian-notice.html': 'login.html?role=guardian',
+          'guardian-password.html': 'login.html?role=guardian' };
+        if (loginFor[page]) location.replace(loginFor[page]);
+      }
+      return;
+    }
     const cur = loadDB();
     const merged = { ...cur, ...state };
     if (!s || !s.token) { // public only: keep local private cache untouched
@@ -337,6 +365,10 @@ async function adminTransactions() {
   const rows = await rpc('jamiya_admin_transactions', { p_token: s.token });
   return Array.isArray(rows) ? rows : null;
 }
+// IDs interpolated into inline onclick handlers must be plain tokens;
+// anything else (e.g. a crafted application id) is stripped, so it can
+// never break out of the handler string.
+function idArg(id) { return String(id ?? '').replace(/[^A-Za-z0-9_-]/g, ''); }
 function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -358,7 +390,7 @@ function setSession(u) {
 }
 function logout() {
   const s = session();
-  if (serverEnabled() && s && s.token) rpc('jamiya_logout', { p_token: s.token }).catch(() => {});
+  if (serverEnabled() && s && s.token) rpc('jamiya_logout', { p_token: s.token }).catch(e => console.warn('logout failed', e));
   localStorage.removeItem(SESSION_KEY); location.href = 'index.html';
 }
 // Guard runs before panel content renders.

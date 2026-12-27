@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>বেতন — জামিয়া কুরআনিয়া ইমদাদিয়া</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261227-review1">
+<link rel="stylesheet" href="css/logo.css?v=20261227-review1">
+<script src="js/store.js?v=20261227-review1"></script>
+<script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
+</head>
+<body>
+<div class="panel guardian-panel">
+  <header class="g-head">
+    <span class="madrasa-logo" aria-hidden="true"></span>
+    <span class="g-name"><b id="gMadrasaName">জামিয়া কুরআনিয়া ইমদাদিয়া</b><small id="gMadrasaAddr">আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</small></span>
+    <button class="g-notify-btn" id="gNotifyBtn" type="button" aria-label="নোটিফিকেশন" aria-expanded="false" aria-controls="gNotify">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5H6c1.2-1.5 1.8-3.2 1.8-5.2V9.8a4.2 4.2 0 0 1 8.4 0v1.5c0 2 .6 3.7 1.8 5.2Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></svg>
+      <span class="g-notify-badge hidden" id="gNotifyBadge" aria-hidden="true"></span>
+    </button>
+    <section class="g-notify hidden" id="gNotify" aria-label="নোটিফিকেশন">
+      <div class="g-notify-head"><b>নোটিফিকেশন</b><span id="gNotifyCount"></span></div>
+      <div class="g-notify-list" id="gNotifyList"></div>
+      <a class="g-notify-all" href="guardian-notice.html">সব নোটিশ দেখুন</a>
+    </section>
+    <button class="g-menu-btn" id="gMenuBtn" type="button" aria-label="মেনু" aria-expanded="false" aria-controls="gMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="g-menu hidden" id="gMenu" aria-label="মেনু">
+      <a href="guardian.html#secStudents">আমার ছাত্র</a>
+      <a href="guardian.html#secApps">ভর্তি আবেদনের অবস্থা</a>
+      <a href="guardian-fee.html">বেতন</a>
+      <a href="guardian-result.html">ফলাফল</a>
+      <a href="guardian-fee.html#secReceipts">আগের বেতনের রশিদ</a>
+      <a href="guardian-notice.html">নোটিশ</a>
+      <a href="guardian-password.html">পাসওয়ার্ড বদলান</a>
+      <a class="g-menu-link" href="index.html">হোম</a>
+      <button class="g-menu-link" type="button" onclick="logout()">লগআউট</button>
+    </nav>
+  </header>
+  <div class="topbar"><h1>বেতন</h1>
+    <span class="top-actions"><a class="btn small ghost" href="guardian.html">মেইন পেজে ফিরুন</a></span></div>
+  <h3 id="secFee">বেতন দিন</h3>
+  <div class="card fee-card">
+    <ol class="fee-steps">
+      <li>দফতর থেকে দেওয়া বিকাশ / নগদ নম্বরে বা ব্যাংক অ্যাকাউন্টে বেতন পাঠান।</li>
+      <li>টাকা পাঠানোর পর পাওয়া <b>TrxID</b> নিচে বসান।</li>
+      <li>যাচাই মিললে সঙ্গে সঙ্গে এখানেই রশিদ পাবেন।</li>
+    </ol>
+    <p class="fee-help" id="feeHelp"></p>
+    <form id="feeForm">
+      <label for="feeStudent">ছাত্র</label>
+      <select id="feeStudent" name="studentId" required></select>
+
+      <label for="feeMonth">বেতনের মাস</label>
+      <input id="feeMonth" name="month" type="month" required>
+
+      <label for="feeAmount">পরিমাণ (টাকা)</label>
+      <input id="feeAmount" name="amount" type="number" inputmode="decimal"
+             min="1" step="0.01" placeholder="যেমন: 1500" required>
+      <p class="fee-help" id="feeDue"></p>
+
+      <label for="feeMethod">মাধ্যম</label>
+      <select id="feeMethod" name="method" required>
+        <option value="bkash">বিকাশ</option>
+        <option value="nagad">নগদ</option>
+        <option value="bank">ব্যাংক</option>
+      </select>
+
+      <label for="feeSender" id="feeSenderLabel">যে বিকাশ নম্বর থেকে পাঠিয়েছেন</label>
+      <input id="feeSender" name="sender" type="text" inputmode="tel"
+             autocomplete="off" placeholder="01XXXXXXXXX" required>
+
+      <label for="feeTrx">TrxID</label>
+      <input id="feeTrx" name="trxId" type="text" autocomplete="off"
+             autocapitalize="characters" spellcheck="false"
+             placeholder="টাকা পাঠানোর পর পাওয়া TrxID" required>
+
+      <p class="row"><button class="btn" id="feeSubmit" type="submit">যাচাই করে রশিদ নিন</button></p>
+      <p class="fee-status" id="feeStatus" role="status"></p>
+    </form>
+  </div>
+
+  <div id="receiptWrap" class="hidden">
+    <h3>বেতনের রশিদ</h3>
+    <div id="receipt"></div>
+  </div>
+
+  <h3 id="secReceipts">আগের বেতনের রশিদ</h3>
+  <div id="feeHistory"><p>লোড হচ্ছে…</p></div>
+
+<script src="js/guardian.js?v=20261227-review1"></script>
+<script src="js/guardian-fee.js?v=20261227-review1"></script>
+</div>
+</body></html>

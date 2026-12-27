@@ -72,9 +72,9 @@ $$;
 
 create or replace function public.jamiya_submit_application(p_app jsonb)
 returns text language plpgsql security definer set search_path = public as $$
-declare v_id text := coalesce(nullif(p_app->>'id',''), 'a' || md5(random()::text));
+declare v_id text := 'a' || md5(random()::text || clock_timestamp()::text); -- server-generated, never client id
 begin
-  if coalesce(p_app->>'name','') = '' or coalesce(p_app->>'phone','') = '' then
+  if coalesce(trim(p_app->>'name'),'') = '' or coalesce(trim(p_app->>'phone'),'') = '' then
     raise exception 'name and phone required';
   end if;
   if length(p_app::text) > 2000000 then raise exception 'application too large'; end if;

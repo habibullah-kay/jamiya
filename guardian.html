@@ -5,9 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-guardian-menuviews">
-<link rel="stylesheet" href="css/logo.css?v=20261227-logo">
-<script src="js/store.js?v=20261227-photoinput"></script>
+<link rel="stylesheet" href="css/style.css?v=20261227-review1">
+<link rel="stylesheet" href="css/logo.css?v=20261227-review1">
+<script src="js/store.js?v=20261227-review1"></script>
 <script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
 </head>
 <body>
@@ -22,24 +22,23 @@
     <section class="g-notify hidden" id="gNotify" aria-label="নোটিফিকেশন">
       <div class="g-notify-head"><b>নোটিফিকেশন</b><span id="gNotifyCount"></span></div>
       <div class="g-notify-list" id="gNotifyList"></div>
-      <a class="g-notify-all" href="#secNotices">সব নোটিশ দেখুন</a>
+      <a class="g-notify-all" href="guardian-notice.html">সব নোটিশ দেখুন</a>
     </section>
     <button class="g-menu-btn" id="gMenuBtn" type="button" aria-label="মেনু" aria-expanded="false" aria-controls="gMenu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
     <nav class="g-menu hidden" id="gMenu" aria-label="মেনু">
-      <a href="#secStudents">আমার ছাত্র</a>
-      <a href="#secApps">ভর্তি আবেদনের অবস্থা</a>
-      <a href="#secFee">বেতন</a>
-      <a href="#secResult">ফলাফল</a>
-      <a href="#secReceipts">আগের বেতনের রশিদ</a>
-      <a href="#secNotices">নোটিশ</a>
-      <a href="#secPassword">পাসওয়ার্ড বদলান</a>
+      <a href="guardian.html#secStudents">আমার ছাত্র</a>
+      <a href="guardian.html#secApps">ভর্তি আবেদনের অবস্থা</a>
+      <a href="guardian-fee.html">বেতন</a>
+      <a href="guardian-result.html">ফলাফল</a>
+      <a href="guardian-fee.html#secReceipts">আগের বেতনের রশিদ</a>
+      <a href="guardian-notice.html">নোটিশ</a>
+      <a href="guardian-password.html">পাসওয়ার্ড বদলান</a>
       <a class="g-menu-link" href="index.html">হোম</a>
       <button class="g-menu-link" type="button" onclick="logout()">লগআউট</button>
     </nav>
   </header>
-  <div id="mainView">
   <div class="topbar"><h1>অভিভাবক প্যানেল</h1>
     <span class="top-actions"><span class="tag" id="who"></span></span></div>
   <p class="note" style="text-align:left">আসসালামু আলাইকুম। আপনার ছাত্রদের তথ্য এখানে দেখা যাবে।</p>
@@ -49,93 +48,9 @@
     <h3 id="secApps">ভর্তি আবেদনের অবস্থা</h3>
     <div id="apps"></div>
   </div>
-
-  </div>
-  <div id="feeView" class="hidden">
-  <div class="topbar"><h1>বেতন</h1>
-    <span class="top-actions"><button class="btn small ghost view-back" type="button">মেইন পেজে ফিরুন</button></span></div>
-  <h3 id="secFee">বেতন দিন</h3>
-  <div class="card fee-card">
-    <ol class="fee-steps">
-      <li>দফতর থেকে দেওয়া বিকাশ / নগদ নম্বরে বা ব্যাংক অ্যাকাউন্টে বেতন পাঠান।</li>
-      <li>টাকা পাঠানোর পর পাওয়া <b>TrxID</b> নিচে বসান।</li>
-      <li>যাচাই মিললে সঙ্গে সঙ্গে এখানেই রশিদ পাবেন।</li>
-    </ol>
-    <p class="fee-help" id="feeHelp"></p>
-    <form id="feeForm">
-      <label for="feeStudent">ছাত্র</label>
-      <select id="feeStudent" name="studentId" required></select>
-
-      <label for="feeMonth">বেতনের মাস</label>
-      <input id="feeMonth" name="month" type="month" required>
-
-      <label for="feeAmount">পরিমাণ (টাকা)</label>
-      <input id="feeAmount" name="amount" type="number" inputmode="decimal"
-             min="1" step="0.01" placeholder="যেমন: 1500" required>
-      <p class="fee-help" id="feeDue"></p>
-
-      <label for="feeMethod">মাধ্যম</label>
-      <select id="feeMethod" name="method" required>
-        <option value="bkash">বিকাশ</option>
-        <option value="nagad">নগদ</option>
-        <option value="bank">ব্যাংক</option>
-      </select>
-
-      <label for="feeSender" id="feeSenderLabel">যে বিকাশ নম্বর থেকে পাঠিয়েছেন</label>
-      <input id="feeSender" name="sender" type="text" inputmode="tel"
-             autocomplete="off" placeholder="01XXXXXXXXX" required>
-
-      <label for="feeTrx">TrxID</label>
-      <input id="feeTrx" name="trxId" type="text" autocomplete="off"
-             autocapitalize="characters" spellcheck="false"
-             placeholder="টাকা পাঠানোর পর পাওয়া TrxID" required>
-
-      <p class="row"><button class="btn" id="feeSubmit" type="submit">যাচাই করে রশিদ নিন</button></p>
-      <p class="fee-status" id="feeStatus" role="status"></p>
-    </form>
-  </div>
-
-  <div id="receiptWrap" class="hidden">
-    <h3>বেতনের রশিদ</h3>
-    <div id="receipt"></div>
-  </div>
-
-  <h3 id="secReceipts">আগের বেতনের রশিদ</h3>
-  <div id="feeHistory"><p>লোড হচ্ছে…</p></div>
-
-  </div>
-  <div id="resultView" class="hidden">
-  <div class="topbar"><h1>ফলাফল</h1>
-    <span class="top-actions"><button class="btn small ghost view-back" type="button">মেইন পেজে ফিরুন</button></span></div>
-  <h3 id="secResult">পরীক্ষার ফলাফল</h3>
-  <div id="results"></div>
-  </div>
-  <div id="noticeView" class="hidden">
-  <div class="topbar"><h1>নোটিশ</h1>
-    <span class="top-actions"><button class="btn small ghost view-back" type="button">মেইন পেজে ফিরুন</button></span></div>
-  <h3 id="secNotices">সব নোটিশ</h3>
-  <div id="notices"></div>
-  </div>
-  <div id="passwordView" class="hidden">
-  <div class="topbar"><h1>পাসওয়ার্ড</h1>
-    <span class="top-actions"><button class="btn small ghost view-back" type="button">মেইন পেজে ফিরুন</button></span></div>
-  <h3 id="secPassword">পাসওয়ার্ড বদলান</h3>
-  <form id="passForm" class="card">
-    <label>নতুন পাসওয়ার্ড</label><input name="password" type="password" required>
-    <p class="row"><button class="btn small ghost">পাসওয়ার্ড সেভ</button></p>
-  </form>
-  </div>
-</div>
+<script src="js/guardian.js?v=20261227-review1"></script>
 <script>
-let db = loadDB();
-const me = session();
 document.getElementById('who').textContent = me?.name || '';
-if (db.settings?.name) document.getElementById('gMadrasaName').textContent = db.settings.name;
-if (db.settings?.address) document.getElementById('gMadrasaAddr').textContent = db.settings.address;
-function myUser() { return db.users.find(u => u.id === me.userId); }
-function row(label, value) {
-  return value ? `<dt>${label}</dt><dd>${esc(value)}</dd>` : '';
-}
 function cvSection(title, rows) {
   const body = rows.filter(Boolean).join('');
   return body ? `<section class="cv-sec"><h4>${title}</h4><dl class="cv-rows">${body}</dl></section>` : '';
@@ -174,48 +89,9 @@ function studentCard(st) {
       row('আগের শ্রেণী', st.prevClass)
     ])}
     ${cvSection('আপডেট', [
-      row('ছাত্রের আপডেট', st.update),
-      row('নোট', st.note)
+      row('ছাত্রের আপডেট', st.update)
     ])}
   </article>`;
-}
-function myStudents() {
-  const u = myUser();
-  const ids = (u && Array.isArray(u.studentIds)) ? u.studentIds : [];
-  return db.students.filter(st => ids.includes(st.id));
-}
-function noticeKey(n) { return String(n.id || ((n.title || '') + '|' + (n.body || ''))); }
-function seenNoticeKeys() {
-  try {
-    const raw = localStorage.getItem('jamiyaGuardianSeenNotices:' + (me?.userId || 'guardian'));
-    const keys = raw ? JSON.parse(raw) : [];
-    return Array.isArray(keys) ? keys.map(String) : [];
-  } catch (err) { console.warn('seen notices load failed', err); return []; }
-}
-function renderNotifications() {
-  const notices = Array.isArray(db.notices) ? db.notices : [];
-  const seen = new Set(seenNoticeKeys());
-  const unread = notices.filter(n => !seen.has(noticeKey(n)));
-  const badge = document.getElementById('gNotifyBadge');
-  badge.textContent = unread.length > 9 ? '৯+' : String(unread.length).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-  badge.classList.toggle('hidden', !unread.length);
-  document.getElementById('gNotifyBtn').setAttribute('aria-label',
-    unread.length ? `নোটিফিকেশন, ${unread.length}টি নতুন নোটিশ` : 'নোটিফিকেশন');
-  document.getElementById('gNotifyCount').textContent = notices.length
-    ? `${String(notices.length).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d])}টি নোটিশ` : '';
-  document.getElementById('gNotifyList').innerHTML = notices.length
-    ? notices.slice(0, 8).map(n => `<a class="g-notify-item" href="#secNotices">
-        <span><b>${esc(n.title || 'নোটিশ')}</b>${seen.has(noticeKey(n)) ? '' : '<em>নতুন</em>'}</span>
-        <small>${esc(n.body || '')}</small></a>`).join('')
-    : '<p class="g-notify-empty">নতুন নোটিফিকেশন নেই।</p>';
-}
-function markNoticesSeen() {
-  try {
-    localStorage.setItem('jamiyaGuardianSeenNotices:' + (me?.userId || 'guardian'),
-      JSON.stringify((db.notices || []).map(noticeKey)));
-  } catch (err) { console.warn('seen notices save failed', err); }
-  document.getElementById('gNotifyBadge').classList.add('hidden');
-  document.getElementById('gNotifyBtn').setAttribute('aria-label', 'নোটিফিকেশন');
 }
 function render() {
   const u = myUser();
@@ -230,239 +106,8 @@ function render() {
   document.getElementById('apps').innerHTML = apps.map(a =>
     `<div class="card list-card"><b>${esc(a.name)}</b> <span class="tag">${esc(a.status)}</span>
      <p>${esc(a.className)} · অভিভাবক: ${esc(a.guardian)}</p></div>`).join('');
-  document.getElementById('results').innerHTML = mine.length ? mine.map(st =>
-    `<div class="card list-card"><b>${esc(st.name)}</b>${st.jamat || st.className ? ` <span class="tag">${esc(st.jamat || st.className)}</span>` : ''}
-     <p>${st.result ? esc(st.result) : 'ফলাফল এখনো দেওয়া হয়নি।'}</p></div>`).join('')
-    : '<div class="card">এখনো কোনো ছাত্র আপনার আইডির সাথে যুক্ত হয়নি।</div>';
-  document.getElementById('notices').innerHTML = db.notices.length
-    ? db.notices.map(n => `<div class="card list-card notice-card"><b>${esc(n.title)}</b><p>${esc(n.body)}</p></div>`).join('')
-    : '<p>নোটিশ নেই।</p>';
-  const feeStudent = document.getElementById('feeStudent');
-  const selected = feeStudent.value;
-  feeStudent.innerHTML = mine.length
-    ? mine.map(st => `<option value="${esc(st.id)}">${esc(st.name)}${st.jamat || st.className ? ' — ' + esc(st.jamat || st.className) : ''}</option>`).join('')
-    : '<option value="">কোনো ছাত্র যুক্ত নেই</option>';
-  if (mine.some(st => st.id === selected)) feeStudent.value = selected;
-  document.getElementById('feeSubmit').disabled = !mine.length;
-  syncFeeDue();
-  const officePhone = db.settings && db.settings.phone ? String(db.settings.phone).trim() : '';
-  document.getElementById('feeHelp').textContent = officePhone
-    ? `বেতন পাঠানোর নম্বর / ব্যাংক অ্যাকাউন্ট জানতে দফতরে কল করুন: ${officePhone}`
-    : 'বেতন পাঠানোর নম্বর / ব্যাংক অ্যাকাউন্ট দফতর থেকে জেনে নিন।';
-  renderNotifications();
 }
-const feeMethodNames = { bkash: 'বিকাশ', nagad: 'নগদ', bank: 'ব্যাংক' };
-let feeReceipts = [];
-function feeMoney(amount) {
-  const n = Number(amount);
-  return Number.isFinite(n) ? '৳' + n.toLocaleString('bn-BD', { maximumFractionDigits: 2 }) : esc(amount);
-}
-function feeMonthLabel(month) {
-  const names = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
-    'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
-  const m = /^(\d{4})-(\d{2})$/.exec(String(month || ''));
-  return m ? `${names[Number(m[2]) - 1]} ${Number(m[1]).toLocaleString('bn-BD', { useGrouping: false })}` : esc(month);
-}
-function feeDate(value) {
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? esc(value || '')
-    : d.toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' });
-}
-function showReceipt(r) {
-  if (!r) return;
-  document.getElementById('receipt').innerHTML = `
-    <div class="card receipt-card" id="receiptCard">
-      <div class="receipt-head">
-        <b>${esc(db.settings?.name || 'জামিয়া কুরআনিয়া ইমদাদিয়া')}</b>
-        <span class="tag">পরিশোধিত ✔</span>
-      </div>
-      <p class="receipt-title">বেতন পরিশোধের রশিদ</p>
-      <dl class="detail">
-        ${row('রশিদ নম্বর', r.receipt_no)}
-        ${row('ছাত্র', r.student_name)}
-        ${row('বিভাগ', r.class_name)}
-        ${row('অভিভাবক', r.guardian_name)}
-        ${row('বেতনের মাস', feeMonthLabel(r.month))}
-        ${row('পরিমাণ', feeMoney(r.amount))}
-        ${row('মাধ্যম', feeMethodNames[r.method] || r.method)}
-        ${row('পাঠিয়েছেন', r.sender)}
-        ${row('TrxID', r.trx_id)}
-        ${row('তারিখ', feeDate(r.paid_at))}
-      </dl>
-      <p class="row receipt-actions">
-        <button class="btn small" type="button" onclick="window.print()">রশিদ প্রিন্ট / PDF সেভ</button>
-      </p>
-    </div>`;
-  document.getElementById('receiptWrap').classList.remove('hidden');
-  document.getElementById('receiptWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-function renderFeeHistory() {
-  const box = document.getElementById('feeHistory');
-  box.innerHTML = feeReceipts.length ? feeReceipts.map((r, i) => `
-    <div class="card fee-history-card">
-      <div><b>${esc(r.student_name)}</b> · ${feeMonthLabel(r.month)}<br>
-      <span>${feeMoney(r.amount)} · ${esc(feeMethodNames[r.method] || r.method)} · TrxID ${esc(r.trx_id)}</span></div>
-      <button class="btn small ghost" type="button" data-receipt="${i}">রশিদ দেখুন</button>
-    </div>`).join('') : '<p>এখনো কোনো বেতনের রশিদ নেই।</p>';
-  box.querySelectorAll('[data-receipt]').forEach(btn =>
-    btn.addEventListener('click', () => showReceipt(feeReceipts[Number(btn.dataset.receipt)])));
-}
-async function loadFeeHistory() {
-  try {
-    feeReceipts = await myFeePayments();
-    renderFeeHistory();
-  } catch (err) {
-    console.warn('fee history failed', err);
-    document.getElementById('feeHistory').innerHTML =
-      '<p>রশিদের তালিকা এখন লোড হয়নি। পেজ রিফ্রেশ করে আবার দেখুন।</p>';
-  }
-}
-function feeFailText(reason) {
-  const texts = {
-    not_found: 'এই TrxID এখনো সার্ভারে মিলেনি। টাকা পাঠানোর পর SMS পৌঁছাতে কিছুক্ষণ লাগতে পারে — একটু পরে আবার যাচাই করুন। TrxID ঠিক লিখেছেন কিনা দেখুন।',
-    used: 'এই TrxID আগেই ব্যবহার হয়েছে। একই TrxID দিয়ে আবার বেতন দেওয়া যাবে না।',
-    amount_mismatch: 'টাকার পরিমাণ মিলেনি। যত টাকা পাঠিয়েছেন, ঠিক তত টাকাই লিখুন।',
-    method_mismatch: 'মাধ্যম মিলেনি। যে মাধ্যমে টাকা পাঠিয়েছেন, সেটাই বেছে নিন।',
-    sender_mismatch: 'পাঠানো নম্বর / অ্যাকাউন্ট মিলেনি। যে নম্বর থেকে টাকা পাঠিয়েছেন, সেটাই লিখুন।',
-    student_not_yours: 'এই ছাত্র আপনার আইডির সাথে যুক্ত নয়। দফতরে যোগাযোগ করুন।',
-    invalid: 'তথ্য ঠিকমতো দেওয়া হয়নি। সব ঘর আবার দেখে চেষ্টা করুন।',
-    login_required: 'লগইন শেষ হয়ে গেছে। আবার লগইন করে চেষ্টা করুন।'
-  };
-  return texts[reason] || 'যাচাই হয়নি। তথ্য দেখে আবার চেষ্টা করুন।';
-}
-function syncFeeDue() {
-  const st = myStudents().find(x => x.id === document.getElementById('feeStudent').value);
-  const due = st && Number(st.monthlyFee) > 0 ? Number(st.monthlyFee) : 0;
-  document.getElementById('feeDue').textContent = due
-    ? `ধার্য বেতন: ${feeMoney(due)} / মাস${st.jamat ? ' · জামাত: ' + st.jamat : ''}` : '';
-  if (due) document.getElementById('feeAmount').value = due;
-}
-document.getElementById('feeStudent').addEventListener('change', syncFeeDue);
-const feeMethod = document.getElementById('feeMethod');
-function syncFeeSenderLabel() {
-  const labels = {
-    bkash: 'যে বিকাশ নম্বর থেকে পাঠিয়েছেন',
-    nagad: 'যে নগদ নম্বর থেকে পাঠিয়েছেন',
-    bank: 'যে ব্যাংক অ্যাকাউন্ট থেকে পাঠিয়েছেন'
-  };
-  document.getElementById('feeSenderLabel').textContent = labels[feeMethod.value];
-  document.getElementById('feeSender').placeholder =
-    feeMethod.value === 'bank' ? 'ব্যাংক অ্যাকাউন্ট নম্বর' : '01XXXXXXXXX';
-}
-feeMethod.addEventListener('change', syncFeeSenderLabel);
-syncFeeSenderLabel();
-const feeNow = new Date();
-document.getElementById('feeMonth').value =
-  `${feeNow.getFullYear()}-${String(feeNow.getMonth() + 1).padStart(2, '0')}`;
-document.getElementById('feeForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const f = new FormData(e.target);
-  const btn = document.getElementById('feeSubmit');
-  const status = document.getElementById('feeStatus');
-  const payment = {
-    studentId: String(f.get('studentId') || ''),
-    month: String(f.get('month') || ''),
-    amount: Number(f.get('amount')),
-    method: String(f.get('method') || ''),
-    sender: String(f.get('sender') || '').trim(),
-    trxId: String(f.get('trxId') || '').trim()
-  };
-  if (!payment.studentId || !payment.month || !(payment.amount > 0) ||
-      !payment.sender || !payment.trxId) {
-    status.classList.remove('ok');
-    status.textContent = feeFailText('invalid');
-    return;
-  }
-  btn.disabled = true;
-  btn.textContent = 'যাচাই হচ্ছে…';
-  status.textContent = '';
-  status.classList.remove('ok');
-  try {
-    const result = await verifyFeePayment(payment);
-    if (result && result.ok && result.receipt) {
-      status.classList.add('ok');
-      status.textContent = 'বেতন যাচাই হয়েছে ✔ রশিদ তৈরি হয়েছে।';
-      showReceipt(result.receipt);
-      await loadFeeHistory();
-      e.target.querySelector('[name="trxId"]').value = '';
-    } else {
-      status.textContent = feeFailText(result && result.reason);
-    }
-  } catch (err) {
-    console.warn('fee verify failed', err);
-    status.textContent = 'সার্ভারে যাচাই করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।';
-  } finally {
-    btn.disabled = !myStudents().length;
-    btn.textContent = 'যাচাই করে রশিদ নিন';
-  }
-});
-document.getElementById('passForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const u = myUser(); if (!u) return;
-  const pw = String(new FormData(e.target).get('password'));
-  try { await changePassword(pw); }
-  catch (err) { toast('সার্ভারে সেভ হয়নি, আবার চেষ্টা করুন'); return; }
-  if (!serverEnabled()) { u.password = pw; saveDB(db); db = loadDB(); }
-  e.target.reset();
-  toast('পাসওয়ার্ড বদলেছে ✔');
-});
-const gMenuBtn = document.getElementById('gMenuBtn');
-const gMenu = document.getElementById('gMenu');
-const gNotifyBtn = document.getElementById('gNotifyBtn');
-const gNotify = document.getElementById('gNotify');
-function closeGMenu() { gMenu.classList.add('hidden'); gMenuBtn.setAttribute('aria-expanded', 'false'); }
-function closeGNotify() { gNotify.classList.add('hidden'); gNotifyBtn.setAttribute('aria-expanded', 'false'); }
-gNotifyBtn.addEventListener('click', e => {
-  e.stopPropagation();
-  const open = gNotify.classList.toggle('hidden') === false;
-  gNotifyBtn.setAttribute('aria-expanded', String(open));
-  if (open) { closeGMenu(); markNoticesSeen(); }
-});
-gNotify.addEventListener('click', e => { if (e.target.closest('a')) closeGNotify(); });
-gMenuBtn.addEventListener('click', e => {
-  e.stopPropagation();
-  const open = gMenu.classList.toggle('hidden') === false;
-  gMenuBtn.setAttribute('aria-expanded', String(open));
-  if (open) closeGNotify();
-});
-gMenu.addEventListener('click', e => { if (e.target.closest('a,button')) closeGMenu(); });
-document.addEventListener('click', e => {
-  if (!e.target.closest('.g-head')) { closeGMenu(); closeGNotify(); }
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeGMenu(); closeGNotify(); }
-});
-// Fee, result, notices and password live only behind their menu buttons:
-// the main page shows only the students' general information (and any
-// admission application status). Other menu items return to main view.
-const viewBySection = {
-  secFee: 'feeView', secReceipts: 'feeView',
-  secResult: 'resultView', secNotices: 'noticeView', secPassword: 'passwordView'
-};
-const allViews = ['mainView', 'feeView', 'resultView', 'noticeView', 'passwordView'];
-function showView(viewId, targetId) {
-  allViews.forEach(id =>
-    document.getElementById(id).classList.toggle('hidden', id !== viewId));
-  const target = targetId && document.getElementById(targetId);
-  if (target) target.scrollIntoView({ block: 'start' });
-  else window.scrollTo({ top: 0 });
-}
-document.querySelectorAll('.view-back').forEach(btn =>
-  btn.addEventListener('click', () => {
-    history.replaceState(null, '', location.pathname);
-    showView('mainView');
-  }));
-document.querySelectorAll('.g-menu a[href^="#"], .g-notify a[href^="#"]').forEach(a => {
-  a.addEventListener('click', e => {
-    const id = a.getAttribute('href').slice(1);
-    e.preventDefault();
-    history.replaceState(null, '', '#' + id);
-    showView(viewBySection[id] || 'mainView', id);
-  });
-});
-if (viewBySection[location.hash.slice(1)])
-  showView(viewBySection[location.hash.slice(1)], location.hash.slice(1));
 render();
-loadFeeHistory();
 </script>
+</div>
 </body></html>

@@ -42,7 +42,7 @@ const stat = (icon, n, label, tab) =>
 const taka = n => { const v = Number(n); return Number.isFinite(v) && v > 0 ? '৳' + v.toLocaleString('bn-BD', { maximumFractionDigits: 2 }) : ''; };
 const tagClass = st => st === 'নতুন আবেদন' ? 'tag warn' : st === 'বাতিল' ? 'tag off' : 'tag';
 
-function save() { saveDB(db); db = loadDB(); render(); }
+function save() { const r = saveDB(db); if (r) r.catch(e => console.warn('admin save failed', e)); db = loadDB(); render(); }
 // Gallery photos: tap the photo box to add, tap a photo to change it.
 // Every photo is auto-shrunk under 0.5 MB; "রিসাইজ করুন" opens the
 // zoom/drag editor. Replacing or deleting a photo also deletes the old
@@ -206,15 +206,15 @@ function render() {
         ${a.permanentAddress ? `<p class="meta">স্থায়ী ঠিকানা: ${esc(a.permanentAddress)}</p>` : ''}
         ${a.prev || a.prevClass ? `<p class="meta">আগে: ${esc(a.prev || '')}${a.prevClass ? ' · ' + esc(a.prevClass) : ''}</p>` : ''}
         ${a.jamat || a.monthlyFee ? `<p class="meta">জামাত: ${esc(a.jamat || '')}${a.monthlyFee ? ' · ধার্য বেতন: ' + taka(a.monthlyFee) + ' / মাস' : ''}</p>` : ''}
-        <div class="row"><button class="btn small ghost" onclick="startEditRecord('application','${a.id}')">সব তথ্য এডিট</button></div>
+        <div class="row"><button class="btn small ghost" onclick="startEditRecord('application','${idArg(a.id)}')">সব তথ্য এডিট</button></div>
         ${isEditing('application', a.id) ? editRecordForm('application', a) : ''}
         ${a.status === 'নতুন আবেদন' ? `<div class="form-grid">
-          <div><label>জামাতের নাম</label><input id="jamat-${a.id}" value="${esc(a.jamat || '')}" placeholder="জামাতের নাম লিখুন"></div>
-          <div><label>ধার্য বেতন (টাকা / মাস)</label><input id="fee-${a.id}" type="number" inputmode="decimal" min="1" step="0.01" value="${esc(a.monthlyFee || '')}" placeholder="যেমন: 1500"></div>
+          <div><label>জামাতের নাম</label><input id="jamat-${idArg(a.id)}" value="${esc(a.jamat || '')}" placeholder="জামাতের নাম লিখুন"></div>
+          <div><label>ধার্য বেতন (টাকা / মাস)</label><input id="fee-${idArg(a.id)}" type="number" inputmode="decimal" min="1" step="0.01" value="${esc(a.monthlyFee || '')}" placeholder="যেমন: 1500"></div>
           </div>
           <div class="row">
-          <button class="btn small" onclick="approve('${a.id}')">ভর্তি নিশ্চিত + অভিভাবক আইডি</button>
-          <button class="btn small danger" onclick="rejectApp('${a.id}')">বাতিল</button></div>` : ''}
+          <button class="btn small" onclick="approve('${idArg(a.id)}')">ভর্তি নিশ্চিত + অভিভাবক আইডি</button>
+          <button class="btn small danger" onclick="rejectApp('${idArg(a.id)}')">বাতিল</button></div>` : ''}
       </div>`).join('')
     : '<div class="empty">কোনো আবেদন নেই। ভর্তি ফরম থেকে আবেদন এলে এখানে দেখাবে।</div>');
 
@@ -231,9 +231,9 @@ function render() {
           ${st.prev || st.prevClass ? `<p class="meta">আগে: ${esc(st.prev || '')}${st.prevClass ? ' · ' + esc(st.prevClass) : ''}</p>` : ''}
           ${g ? `<p>অভিভাবকের ইউজার আইডি: <b>${esc(g.username)}</b></p>` : '<p>অভিভাবক আইডি যুক্ত নেই।</p>'}
           ${st.update ? `<p>ছাত্রের আপডেট: ${esc(st.update)}</p>` : ''}
-          <div class="row"><button class="btn small ghost" onclick="linkGuardian('${st.id}')">অভিভাবক যুক্ত করুন</button>
-          <button class="btn small ghost" onclick="startEditRecord('student','${st.id}')">সব তথ্য এডিট</button>
-          <button class="btn small danger" onclick="delStudent('${st.id}')">মুছুন</button></div>
+          <div class="row"><button class="btn small ghost" onclick="linkGuardian('${idArg(st.id)}')">অভিভাবক যুক্ত করুন</button>
+          <button class="btn small ghost" onclick="startEditRecord('student','${idArg(st.id)}')">সব তথ্য এডিট</button>
+          <button class="btn small danger" onclick="delStudent('${idArg(st.id)}')">মুছুন</button></div>
           ${isEditing('student', st.id) ? editRecordForm('student', st) : ''}</div>`;
       }).join('')
     : '<div class="empty">ছাত্র নেই।</div>');
@@ -253,13 +253,14 @@ function render() {
       <b>${esc(u.name)}</b> <span class="tag">${{admin:'এডমিন',teacher:'শিক্ষক',guardian:'অভিভাবক'}[u.role] || esc(u.role)}</span>
       <p class="meta">ইউজার আইডি: ${esc(u.username)}${u.phone ? ' · ' + esc(u.phone) : ''}</p>
       ${u.role === 'guardian' ? `<p class="meta">যুক্ত ছাত্র: ${esc(db.students.filter(s => (u.studentIds || []).includes(s.id)).map(s => s.name).join(', ') || 'নেই')}</p>` : ''}
-      <div class="row"><button class="btn small ghost" onclick="resetPass('${u.id}')">পাসওয়ার্ড বদলান</button>
-      ${u.id !== me.userId ? `<button class="btn small danger" onclick="delUser('${u.id}')">মুছুন</button>` : ''}</div></div>`).join('');
+      <div class="row"><button class="btn small ghost" onclick="resetPass('${idArg(u.id)}')">পাসওয়ার্ড বদলান</button>
+      ${u.id !== me.userId ? `<button class="btn small danger" onclick="delUser('${idArg(u.id)}')">মুছুন</button>` : ''}</div></div>`).join('');
   document.getElementById('accForm').addEventListener('submit', e => {
     e.preventDefault();
     const f = new FormData(e.target);
     const username = String(f.get('username')).trim();
     if (db.users.some(u => u.username === username)) { toast('এই ইউজার আইডি আগেই আছে'); return; }
+    if (String(f.get('password')).length < 6) { toast('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন'); return; }
     db.users.push({ id: uid('u'), username, password: String(f.get('password')),
       role: String(f.get('role')), name: String(f.get('name')).trim(), phone: '', studentIds: [] });
     save(); toast('অ্যাকাউন্ট খোলা হয়েছে ✔');
@@ -279,11 +280,11 @@ function render() {
       ${stagedPhotos.length ? `<div class="photo-admin-grid" style="margin-top:12px">${stagedPhotos.map(x => `
         <figure class="photo-admin">
           <img src="${x.dataUrl}" alt="নতুন ছবি" title="ট্যাপ করে ছবি পরিবর্তন করুন"
-            onclick="pickGalleryOne('staged','${x.id}')" style="cursor:pointer">
+            onclick="pickGalleryOne('staged','${idArg(x.id)}')" style="cursor:pointer">
           <figcaption>${photoSizeText(x.dataUrl)} · ০.৫ MB-র ছোট ✔</figcaption>
           <div class="row">
-            <button class="btn small ghost" type="button" onclick="resizeStaged('${x.id}')">রিসাইজ করুন</button>
-            <button class="btn small danger" type="button" onclick="removeStaged('${x.id}')">বাদ দিন</button>
+            <button class="btn small ghost" type="button" onclick="resizeStaged('${idArg(x.id)}')">রিসাইজ করুন</button>
+            <button class="btn small danger" type="button" onclick="removeStaged('${idArg(x.id)}')">বাদ দিন</button>
           </div></figure>`).join('')}</div>` : ''}
       <label>ছবির নিচের লেখা (ইচ্ছা হলে)</label>
       <input name="caption" id="galleryCaption" value="${esc(stagedCaption)}" placeholder="যেমন: মাদ্রাসা প্রাঙ্গণ">
@@ -300,12 +301,12 @@ function render() {
     ${db.photos && db.photos.length ? `<div class="photo-admin-grid">${db.photos.map(p => `
       <figure class="photo-admin">
         <img src="${esc(p.src)}" alt="${esc(p.caption || '')}" title="ট্যাপ করে ছবি পরিবর্তন করুন"
-          onclick="pickGalleryOne('existing','${p.id}')" style="cursor:pointer">
+          onclick="pickGalleryOne('existing','${idArg(p.id)}')" style="cursor:pointer">
         <figcaption>${esc(p.caption || '')}</figcaption>
         <div class="row">
-          <button class="btn small ghost" onclick="resizeGalleryPhoto('${p.id}')">রিসাইজ করুন</button>
-          <button class="btn small ghost" onclick="editPhotoCap('${p.id}')">লেখা বদলান</button>
-          <button class="btn small danger" onclick="delPhoto('${p.id}')">মুছুন</button>
+          <button class="btn small ghost" onclick="resizeGalleryPhoto('${idArg(p.id)}')">রিসাইজ করুন</button>
+          <button class="btn small ghost" onclick="editPhotoCap('${idArg(p.id)}')">লেখা বদলান</button>
+          <button class="btn small danger" onclick="delPhoto('${idArg(p.id)}')">মুছুন</button>
         </div></figure>`).join('')}</div>`
       : '<div class="empty">এখনো কোনো ছবি যোগ করা হয়নি।</div>'}
     <h3>মাদ্রাসার তথ্য</h3>
@@ -344,17 +345,17 @@ function render() {
     <h3>বিভাগসমূহ</h3>
     ${db.sections.map(x => `<div class="card"><b>${esc(x.name)}</b>
       <p>${x.points.map(esc).join(' · ')}</p>
-      <div class="row"><button class="btn small ghost" onclick="editSection('${x.id}')">এডিট</button>
-      <button class="btn small danger" onclick="delSection('${x.id}')">মুছুন</button></div></div>`).join('')}
+      <div class="row"><button class="btn small ghost" onclick="editSection('${idArg(x.id)}')">এডিট</button>
+      <button class="btn small danger" onclick="delSection('${idArg(x.id)}')">মুছুন</button></div></div>`).join('')}
     <div class="row"><button class="btn small" onclick="addSection()">নতুন বিভাগ যোগ</button></div>
     <h3>ভর্তির ব্যয়</h3>
     ${db.fees.map(f => `<div class="card"><div class="fee-line"><b>${esc(f.label)}</b><span class="amt">${esc(f.amount)}</span></div>
-      <div class="row"><button class="btn small ghost" onclick="editFee('${f.id}')">এডিট</button>
-      <button class="btn small danger" onclick="delFee('${f.id}')">মুছুন</button></div></div>`).join('')}
+      <div class="row"><button class="btn small ghost" onclick="editFee('${idArg(f.id)}')">এডিট</button>
+      <button class="btn small danger" onclick="delFee('${idArg(f.id)}')">মুছুন</button></div></div>`).join('')}
     <div class="row"><button class="btn small" onclick="addFee()">নতুন ব্যয় যোগ</button></div>
     <h3>নোটিশ</h3>
     ${db.notices.map(n => `<div class="card"><b>${esc(n.title)}</b><p>${esc(n.body)}</p>
-      <div class="row"><button class="btn small danger" onclick="delNotice('${n.id}')">মুছুন</button></div></div>`).join('')}
+      <div class="row"><button class="btn small danger" onclick="delNotice('${idArg(n.id)}')">মুছুন</button></div></div>`).join('')}
     <form id="noticeForm" class="form-card"><label>নোটিশের শিরোনাম</label><input name="title" required>
       <label>বিবরণ</label><textarea name="body" required></textarea>
       <p class="row"><button class="btn small">নোটিশ যোগ</button></p></form>`;
@@ -423,7 +424,7 @@ function render() {
       if (!added.length) { render(); toast('এই ছবি আগেই যোগ করা আছে'); return; }
       db.photos = (db.photos || []).concat(added);
       stagedPhotos = []; stagedCaption = '';
-      saveDB(db); db = loadDB(); render();
+      await saveDB(db); db = loadDB(); render();
       toast(bn(added.length) + 'টি ছবি যোগ হয়েছে ✔ হোম পেজে দেখাবে');
     } catch (err) {
       console.warn('photo add failed', err);
@@ -469,8 +470,9 @@ function render() {
 
 function approve(id) {
   const a = db.applications.find(x => x.id === id); if (!a) return;
-  const jamatEl = document.getElementById('jamat-' + id);
-  const feeEl = document.getElementById('fee-' + id);
+  if (a.status !== 'নতুন আবেদন') { toast('এই আবেদন আগেই নিষ্পত্তি হয়েছে'); return; }
+  const jamatEl = document.getElementById('jamat-' + idArg(id));
+  const feeEl = document.getElementById('fee-' + idArg(id));
   const jamat = jamatEl ? jamatEl.value.trim() : '';
   const monthlyFee = feeEl ? Number(feeEl.value) : 0;
   if (!jamat) { toast('জামাতের নাম লিখুন'); if (jamatEl) jamatEl.focus(); return; }
@@ -514,12 +516,17 @@ function rejectApp(id) {
   if (a) { a.status = 'বাতিল'; save(); }
 }
 function editStudent(id) { startEditRecord('student', id); }
-function delStudent(id) {
+async function delStudent(id) {
+  const st = db.students.find(x => x.id === id);
   if (!confirm('ছাত্র মুছে ফেলবেন?')) return;
+  const oldPhoto = st ? st.photo : '';
   db.students = db.students.filter(x => x.id !== id);
   for (const u of db.users)
     if (Array.isArray(u.studentIds)) u.studentIds = u.studentIds.filter(x => x !== id);
   save();
+  if (oldPhoto && ![...db.students, ...db.applications].some(x => x.photo === oldPhoto)
+      && !(db.photos || []).some(x => x.src === oldPhoto))
+    await deletePhotoFromServer(oldPhoto);
 }
 function linkGuardian(studentId) {
   const username = prompt('অভিভাবকের ইউজার আইডি লিখুন (অ্যাকাউন্ট ট্যাবে অভিভাবক অ্যাকাউন্ট খুলুন)');
@@ -531,7 +538,8 @@ function linkGuardian(studentId) {
 }
 function resetPass(id) {
   const u = db.users.find(x => x.id === id); if (!u) return;
-  const p = prompt('নতুন পাসওয়ার্ড', ''); if (!p) return;
+  const p = prompt('নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)', ''); if (!p) return;
+  if (p.length < 6) { toast('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন'); return; }
   u.password = p; save(); toast('পাসওয়ার্ড বদলেছে ✔');
 }
 function delUser(id) {

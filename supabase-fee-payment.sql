@@ -183,15 +183,15 @@ begin
   v_sender_digits := regexp_replace(v_sender, '\D', '', 'g');
   v_txn_sender_digits := regexp_replace(coalesce(t.sender, ''), '\D', '', 'g');
   if v_method in ('bkash', 'nagad') then
-    if length(v_sender_digits) >= 10
-       and length(v_txn_sender_digits) >= 10
-       and right(v_sender_digits, 10) <> right(v_txn_sender_digits, 10) then
+    if length(v_sender_digits) < 10
+       or length(v_txn_sender_digits) < 10
+       or right(v_sender_digits, 10) <> right(v_txn_sender_digits, 10) then
       return jsonb_build_object('ok', false, 'reason', 'sender_mismatch');
     end if;
-  elsif length(v_sender_digits) >= 6
-        and length(v_txn_sender_digits) >= 6
-        and position('*' in coalesce(t.sender, '')) = 0
-        and v_sender_digits <> v_txn_sender_digits then
+  elsif length(v_sender_digits) < 6
+        or (length(v_txn_sender_digits) >= 6
+            and position('*' in coalesce(t.sender, '')) = 0
+            and v_sender_digits <> v_txn_sender_digits) then
     return jsonb_build_object('ok', false, 'reason', 'sender_mismatch');
   end if;
 

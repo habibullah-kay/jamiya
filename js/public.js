@@ -13,6 +13,11 @@ for (const [id, v] of [['mName', s.name], ['fName', s.name], ['fName2', s.name],
   const el = document.getElementById(id);
   if (el) el.textContent = v;
 }
+const fPhone = document.getElementById('fPhone');
+if (fPhone && s.phone) {
+  const digits = String(s.phone).replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g, '');
+  if (digits) fPhone.href = 'tel:+880' + digits.replace(/^0/, '');
+}
 document.getElementById('cConditions').innerHTML =
   c.conditions.map(x => `<li>${esc(x)}</li>`).join('');
 document.getElementById('cDiscipline').innerHTML =
