@@ -12,17 +12,23 @@ body.admin-page{background:#f7fbf8;color:#111;font-family:'Tiro Bangla',serif;li
 .admin-title p{font-size:13px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .admin-head .who{display:inline-block;background:#eef6f0;border:1px solid #cfe3d6;color:#14532d;border-radius:16px;padding:3px 12px;font-size:13px;font-weight:700;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .admin-head .btn.small{min-height:38px;padding:6px 14px}
-.btn.view-site{background:#7fbf4d;color:#111}
-@media(max-width:560px){.admin-head .who{display:none}.btn.view-site{display:none}.admin-title h1{font-size:20px}}
+@media(max-width:560px){.admin-head .who{display:none}.admin-title h1{font-size:20px}}
 
-/* Tabs */
-.admin-page .tabs{position:sticky;top:68px;z-index:19;display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:12px 2px;margin:0 -2px 6px;background:#f7fbf8;scrollbar-width:none}
-.admin-page .tabs::-webkit-scrollbar{display:none}
-.admin-page .tabs button{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;border:1.5px solid #cfe3d6;background:#fff;border-radius:22px;padding:8px 16px;font-family:inherit;font-size:15px;font-weight:700;color:#14532d;cursor:pointer;min-height:42px}
-.admin-page .tabs button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.admin-page .tabs button.on{background:#14532d;border-color:#14532d;color:#fff;box-shadow:0 4px 12px rgba(20,83,45,.25)}
-.admin-page .tabs .count{background:#7fbf4d;color:#111;border-radius:12px;padding:0 8px;font-size:13px;line-height:1.5}
-.admin-page .tabs button.on .count{background:#fff;color:#14532d}
+/* Menu in the top-right corner: all options under it */
+.menu-btn{flex:0 0 auto;width:44px;height:44px;border:1.5px solid #cfe3d6;border-radius:12px;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.menu-btn svg{width:24px;height:24px;stroke:#14532d;fill:none;stroke-width:2.2;stroke-linecap:round}
+.menu-btn:active{transform:scale(.97)}
+.admin-menu{position:absolute;top:calc(100% + 6px);right:10px;min-width:230px;background:#fff;border:1px solid #dcebe1;border-radius:16px;box-shadow:0 12px 30px rgba(20,83,45,.18);padding:6px;display:grid;z-index:21}
+.admin-menu.hidden{display:none}
+.admin-menu button,.admin-menu a{display:flex;align-items:center;gap:9px;border:0;background:none;width:100%;text-align:left;font-family:inherit;font-size:15.5px;font-weight:700;color:#14532d;padding:11px 14px;border-radius:10px;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.admin-menu button svg{width:19px;height:19px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.admin-menu button:hover,.admin-menu button:active,.admin-menu a:hover,.admin-menu a:active{background:#eef6f0}
+.admin-menu button.on{background:#14532d;color:#fff}
+.admin-menu .count{background:#7fbf4d;color:#111;border-radius:12px;padding:0 8px;font-size:13px;line-height:1.5;margin-left:auto}
+.admin-menu button.on .count{background:#fff;color:#14532d}
+.admin-menu .menu-link{border-top:1px solid #e7f0ea;border-radius:0}
+.admin-menu a.menu-link{color:#111}
+@media(max-width:560px){.admin-menu{right:8px;min-width:210px}.menu-btn{width:40px;height:40px}}
 
 /* Section headings + cards */
 .admin-page h3{font-size:20px;color:#14532d;margin:26px 0 12px;border:0;padding:0;display:flex;align-items:center;gap:10px}

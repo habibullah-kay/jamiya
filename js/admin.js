@@ -4,15 +4,31 @@ document.getElementById('who').textContent = me ? me.name : '';
 
 const tabs = document.getElementById('tabs');
 function openTab(name) {
-  tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
+  tabs.querySelectorAll('button[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
   for (const t of ['dash', 'apps', 'students', 'txn', 'accounts', 'content'])
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
   if (name === 'txn' && txnRows === null && !txnLoading) loadTransactions();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+const menuBtn = document.getElementById('menuBtn');
+function setMenu(open) {
+  tabs.classList.toggle('hidden', !open);
+  menuBtn.setAttribute('aria-expanded', String(open));
+}
+menuBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  setMenu(tabs.classList.contains('hidden'));
+});
 tabs.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  openTab(b.dataset.tab);
+  const b = e.target.closest('button[data-tab]');
+  if (b) openTab(b.dataset.tab);
+  setMenu(false);
+});
+document.addEventListener('click', e => {
+  if (!tabs.contains(e.target)) setMenu(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') setMenu(false);
 });
 const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 const IC = {
