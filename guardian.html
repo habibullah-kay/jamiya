@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-guardian-menu">
+<link rel="stylesheet" href="css/style.css?v=20261227-guardian-notify">
 <link rel="stylesheet" href="css/logo.css?v=20261227-logo">
 <script src="js/store.js?v=20261227-jamatfee"></script>
 <script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
@@ -15,6 +15,15 @@
   <header class="g-head">
     <span class="madrasa-logo" aria-hidden="true"></span>
     <span class="g-name"><b id="gMadrasaName">জামিয়া কুরআনিয়া ইমদাদিয়া</b><small id="gMadrasaAddr">আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</small></span>
+    <button class="g-notify-btn" id="gNotifyBtn" type="button" aria-label="নোটিফিকেশন" aria-expanded="false" aria-controls="gNotify">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5H6c1.2-1.5 1.8-3.2 1.8-5.2V9.8a4.2 4.2 0 0 1 8.4 0v1.5c0 2 .6 3.7 1.8 5.2Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></svg>
+      <span class="g-notify-badge hidden" id="gNotifyBadge" aria-hidden="true"></span>
+    </button>
+    <section class="g-notify hidden" id="gNotify" aria-label="নোটিফিকেশন">
+      <div class="g-notify-head"><b>নোটিফিকেশন</b><span id="gNotifyCount"></span></div>
+      <div class="g-notify-list" id="gNotifyList"></div>
+      <a class="g-notify-all" href="#secNotices">সব নোটিশ দেখুন</a>
+    </section>
     <button class="g-menu-btn" id="gMenuBtn" type="button" aria-label="মেনু" aria-expanded="false" aria-controls="gMenu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -157,6 +166,39 @@ function myStudents() {
   const ids = (u && Array.isArray(u.studentIds)) ? u.studentIds : [];
   return db.students.filter(st => ids.includes(st.id));
 }
+function noticeKey(n) { return String(n.id || ((n.title || '') + '|' + (n.body || ''))); }
+function seenNoticeKeys() {
+  try {
+    const raw = localStorage.getItem('jamiyaGuardianSeenNotices:' + (me?.userId || 'guardian'));
+    const keys = raw ? JSON.parse(raw) : [];
+    return Array.isArray(keys) ? keys.map(String) : [];
+  } catch (err) { console.warn('seen notices load failed', err); return []; }
+}
+function renderNotifications() {
+  const notices = Array.isArray(db.notices) ? db.notices : [];
+  const seen = new Set(seenNoticeKeys());
+  const unread = notices.filter(n => !seen.has(noticeKey(n)));
+  const badge = document.getElementById('gNotifyBadge');
+  badge.textContent = unread.length > 9 ? '৯+' : String(unread.length).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  badge.classList.toggle('hidden', !unread.length);
+  document.getElementById('gNotifyBtn').setAttribute('aria-label',
+    unread.length ? `নোটিফিকেশন, ${unread.length}টি নতুন নোটিশ` : 'নোটিফিকেশন');
+  document.getElementById('gNotifyCount').textContent = notices.length
+    ? `${String(notices.length).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d])}টি নোটিশ` : '';
+  document.getElementById('gNotifyList').innerHTML = notices.length
+    ? notices.slice(0, 8).map(n => `<a class="g-notify-item" href="#secNotices">
+        <span><b>${esc(n.title || 'নোটিশ')}</b>${seen.has(noticeKey(n)) ? '' : '<em>নতুন</em>'}</span>
+        <small>${esc(n.body || '')}</small></a>`).join('')
+    : '<p class="g-notify-empty">নতুন নোটিফিকেশন নেই।</p>';
+}
+function markNoticesSeen() {
+  try {
+    localStorage.setItem('jamiyaGuardianSeenNotices:' + (me?.userId || 'guardian'),
+      JSON.stringify((db.notices || []).map(noticeKey)));
+  } catch (err) { console.warn('seen notices save failed', err); }
+  document.getElementById('gNotifyBadge').classList.add('hidden');
+  document.getElementById('gNotifyBtn').setAttribute('aria-label', 'নোটিফিকেশন');
+}
 function render() {
   const u = myUser();
   const mine = myStudents();
@@ -189,6 +231,7 @@ function render() {
   document.getElementById('feeHelp').textContent = officePhone
     ? `বেতন পাঠানোর নম্বর / ব্যাংক অ্যাকাউন্ট জানতে দফতরে কল করুন: ${officePhone}`
     : 'বেতন পাঠানোর নম্বর / ব্যাংক অ্যাকাউন্ট দফতর থেকে জেনে নিন।';
+  renderNotifications();
 }
 const feeMethodNames = { bkash: 'বিকাশ', nagad: 'নগদ', bank: 'ব্যাংক' };
 let feeReceipts = [];
@@ -347,15 +390,30 @@ document.getElementById('passForm').addEventListener('submit', async e => {
 });
 const gMenuBtn = document.getElementById('gMenuBtn');
 const gMenu = document.getElementById('gMenu');
+const gNotifyBtn = document.getElementById('gNotifyBtn');
+const gNotify = document.getElementById('gNotify');
 function closeGMenu() { gMenu.classList.add('hidden'); gMenuBtn.setAttribute('aria-expanded', 'false'); }
+function closeGNotify() { gNotify.classList.add('hidden'); gNotifyBtn.setAttribute('aria-expanded', 'false'); }
+gNotifyBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  const open = gNotify.classList.toggle('hidden') === false;
+  gNotifyBtn.setAttribute('aria-expanded', String(open));
+  if (open) { closeGMenu(); markNoticesSeen(); }
+});
+gNotify.addEventListener('click', e => { if (e.target.closest('a')) closeGNotify(); });
 gMenuBtn.addEventListener('click', e => {
   e.stopPropagation();
   const open = gMenu.classList.toggle('hidden') === false;
   gMenuBtn.setAttribute('aria-expanded', String(open));
+  if (open) closeGNotify();
 });
 gMenu.addEventListener('click', e => { if (e.target.closest('a,button')) closeGMenu(); });
-document.addEventListener('click', e => { if (!e.target.closest('.g-head')) closeGMenu(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGMenu(); });
+document.addEventListener('click', e => {
+  if (!e.target.closest('.g-head')) { closeGMenu(); closeGNotify(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeGMenu(); closeGNotify(); }
+});
 render();
 loadFeeHistory();
 </script>
