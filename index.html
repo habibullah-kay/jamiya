@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261227-bigdropdown">
-<link rel="stylesheet" href="css/home.css?v=20261227-bigdropdown">
+<link rel="stylesheet" href="css/home.css?v=20261227-allmenu">
 </head>
 <body>
 <div class="sticky-head">
@@ -17,14 +17,37 @@
     <span class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 8v5M20 27a12 12 0 0 1 24 0v3H20zM14 30h36v22H14zM27 52v-9a5 5 0 0 1 10 0v9"/></svg></span>
     <span><b id="mName">জামিয়া কুরআনিয়া ইমদাদিয়া</b><small id="mAddr">আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</small></span>
   </a>
-  <a class="guardian" href="login.html?role=guardian">অভিভাবক প্রবেশ</a>
+  <span class="top-actions">
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="মেনু" aria-expanded="false" aria-controls="topMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </span>
 </header>
-<nav class="menu">
-  <a href="#conditions">শর্তসমূহ</a><a href="#year">শিক্ষাবর্ষ</a>
-  <a href="#rules">নিয়মাবলী</a><a href="#contact">যোগাযোগ</a>
+<nav class="top-menu hidden" id="topMenu" aria-label="মেনু">
+  <a class="menu-main" href="admission.html">আবেদন করুন</a>
+  <a href="login.html?role=guardian">অভিভাবক প্রবেশ</a>
+  <a href="login.html?role=guardian">আবেদনের অবস্থা দেখুন</a>
+  <a href="#conditions">শর্তসমূহ</a>
+  <a href="#year">শিক্ষাবর্ষ</a>
+  <a href="#rules">নিয়মাবলী</a>
+  <a href="#success">সফলতা</a>
+  <a href="#notices">নোটিশ</a>
+  <a href="#contact">যোগাযোগ</a>
 </nav>
 </div>
 <main class="wrap">
+  <section class="dashboard" aria-label="ড্যাশবোর্ড">
+    <div class="dash-head">
+      <h2>ড্যাশবোর্ড</h2>
+      <span class="dash-badge" id="dashBadge">আবেদন চলছে</span>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-card"><small>বিভাগ</small><b id="dashSections">—</b><span>শর্তসমূহ দেখুন</span></div>
+      <div class="dash-card"><small>শিক্ষাবর্ষ</small><b>শাওয়াল–রামাযান</b><span>মাসের তালিকা</span></div>
+      <div class="dash-card"><small>নোটিশ</small><b id="dashNotices">—</b><span>সর্বশেষ খবর</span></div>
+      <div class="dash-card"><small>যোগাযোগ</small><b id="dashPhone">—</b><span>দফতর</span></div>
+    </div>
+  </section>
   <section class="intro">
     <span class="logo intro-logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 8v5M20 27a12 12 0 0 1 24 0v3H20zM14 30h36v22H14zM27 52v-9a5 5 0 0 1 10 0v9"/></svg></span>
     <h1 id="iName">জামিয়া কুরআনিয়া ইমদাদিয়া</h1>
@@ -155,7 +178,7 @@
   <figure><img id="lightImg" alt=""><figcaption id="lightCap"></figcaption></figure>
 </div>
 <script src="js/store.js?v=20261227-supabase-live"></script>
-<script src="js/public.js?v=20261227-photofix"></script>
+<script src="js/public.js?v=20261227-allmenu"></script>
 <script src="js/anim.js?v=20261227-photofix"></script>
 </body>
 </html>

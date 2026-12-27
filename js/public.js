@@ -97,3 +97,33 @@ document.getElementById('statusPills').addEventListener('click', e => {
   status = b.textContent.trim();
   showAge();
 });
+
+// Top-right corner menu: toggle dropdown, close on link/outside/Escape.
+const menuBtn = document.getElementById('menuBtn');
+const topMenu = document.getElementById('topMenu');
+if (menuBtn && topMenu) {
+  const setMenu = open => {
+    topMenu.classList.toggle('hidden', !open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  };
+  menuBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    setMenu(topMenu.classList.contains('hidden'));
+  });
+  topMenu.addEventListener('click', () => setMenu(false));
+  document.addEventListener('click', e => {
+    if (!topMenu.contains(e.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') setMenu(false);
+  });
+}
+
+// Dashboard at the top of the body: live counts from the same site data.
+const BN_NUM = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+for (const [id, v] of [['dashBadge', s.badge], ['dashPhone', s.phone],
+  ['dashSections', BN_NUM((db.sections || []).length) + 'টি'],
+  ['dashNotices', BN_NUM((db.notices || []).length) + 'টি']]) {
+  const el = document.getElementById(id);
+  if (el && v) el.textContent = v;
+}

@@ -154,3 +154,40 @@ html.fast-scroll .reveal{opacity:1;transform:none;transition:none!important;tran
 .lightbox figure{margin:0;max-width:100%;text-align:center}
 .lightbox img{max-width:100%;max-height:82vh;border-radius:12px}
 .lightbox figcaption{color:#fff;margin-top:10px;font-size:15.5px;line-height:1.4}
+
+/* Menu in the top-right corner: button in the header, dropdown under it.
+   The old menu bar below the header is gone. */
+.sticky-head{position:sticky;top:0;z-index:20}
+.top-actions{flex:none;display:flex;align-items:center;gap:8px;margin-left:auto}
+.menu-btn{flex:none;width:44px;height:44px;border:1.5px solid #cfe0bd;border-radius:12px;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.menu-btn svg{width:24px;height:24px;stroke:#0a3a22;fill:none;stroke-width:2.2;stroke-linecap:round}
+.menu-btn:active{transform:scale(.97)}
+.top-menu{position:absolute;top:calc(100% + 6px);right:10px;min-width:190px;background:#fff;border:1px solid #e7e2cf;border-radius:14px;box-shadow:0 12px 30px rgba(20,40,25,.18);padding:6px;display:grid;z-index:21}
+.top-menu a{color:#111111;font-weight:600;font-size:15.5px;line-height:1.4;padding:11px 14px;border-radius:10px;text-align:left}
+.top-menu a:hover,.top-menu a:active{background:#eef6e4;color:#0a3a22}
+#conditions,#year,#rules,#success,#contact{scroll-margin-top:76px}
+@media(max-width:430px){.brand{gap:7px}.brand .logo{width:38px;height:38px}.brand b{font-size:14.5px}.brand small{font-size:11.5px}.guardian{padding:8px 11px;font-size:13px}}
+@media(max-width:350px){.brand small{display:none}.guardian{padding:7px 9px;font-size:12.5px}.menu-btn{width:40px;height:40px}}
+
+/* Dashboard at the top of the body */
+.dashboard{margin:16px 0 4px;background:#0a3a22;border-radius:16px;padding:16px;color:#fff}
+.dash-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.dash-head h2{font-family:'Tiro Bangla',system-ui,sans-serif;font-weight:400;font-size:24px;line-height:1.4;color:#fff;margin:0}
+.dash-badge{flex:none;background:#7fbf4d;color:#111111;font-weight:700;font-size:13px;border-radius:20px;padding:6px 13px}
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dash-card{background:#fff;border-radius:13px;padding:13px 14px;color:#111111;display:block}
+.dash-card small{display:block;color:var(--muted);font-size:13px;line-height:1.4}
+.dash-card b{display:block;font-size:19px;line-height:1.45;color:#0a3a22;overflow-wrap:anywhere}
+.dash-card span{display:block;font-size:13px;line-height:1.4;color:var(--muted)}
+.dash-card:active{transform:scale(.99)}
+.dash-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dash-actions .btn{display:block;text-align:center;padding:11px;min-height:50px;border-radius:26px}
+.btn.dash-outline{background:transparent;color:#fff;border:1.5px solid #9fd08a}
+#notices{scroll-margin-top:76px}
+@media(max-width:350px){.dash-grid,.dash-actions{grid-template-columns:1fr}}
+
+/* All options live under the top-right menu */
+.top-menu{min-width:220px}
+.top-menu a.menu-main{background:#7fbf4d;color:#111111;margin-bottom:4px}
+.top-menu a.menu-main:hover,.top-menu a.menu-main:active{background:#8fce62;color:#111111}
+.dash-card{cursor:default}
