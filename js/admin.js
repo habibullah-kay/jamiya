@@ -314,9 +314,10 @@ function render() {
       <label>ভর্তি কার্ড — ছোট লেখা</label><input name="admKicker" value="${esc(db.content.admKicker)}">
       <label>ভর্তি কার্ড — শিরোনাম</label><input name="admTitle" value="${esc(db.content.admTitle)}">
       <label>ভর্তি কার্ড — বিবরণ</label><input name="admText" value="${esc(db.content.admText)}">
-      <label>দাখেলার শর্তসমূহ (প্রতি লাইনে একটি)</label>
-      <textarea name="conditions">${esc(db.content.conditions.join('\n'))}</textarea>
-      <label>প্রয়োজনীয় সামান</label><textarea name="items">${esc(db.content.items)}</textarea>
+      <label>জামিয়া পরিচিতি — বিবরণ</label>
+      <textarea name="profileIntro">${esc(db.content.profileIntro || '')}</textarea>
+      <label>জামিয়া পরিচিতি — পয়েন্ট (প্রতি লাইনে একটি)</label>
+      <textarea name="profilePoints">${esc((db.content.profilePoints || []).join('\n'))}</textarea>
       <label>বিরতি সংক্রান্ত</label><textarea name="breakText">${esc(db.content.breakText)}</textarea>
       <label>সাক্ষাতের সময়</label><input name="meet" value="${esc(db.content.meet)}">
       <label>যোগাযোগের নোট</label><textarea name="meetNote">${esc(db.content.meetNote)}</textarea>
@@ -441,10 +442,10 @@ function render() {
   document.getElementById('contentForm').addEventListener('submit', e => {
     e.preventDefault();
     const f = new FormData(e.target);
-    for (const k of ['welcome', 'intro', 'admKicker', 'admTitle', 'admText', 'items', 'breakText',
-      'meet', 'meetNote', 'food', 'finance', 'disciplineNote', 'successTitle', 'successText'])
+    for (const k of ['welcome', 'intro', 'admKicker', 'admTitle', 'admText', 'breakText',
+      'meet', 'meetNote', 'food', 'finance', 'disciplineNote', 'successTitle', 'successText', 'profileIntro'])
       db.content[k] = String(f.get(k) || '').trim();
-    for (const k of ['conditions', 'discipline', 'success'])
+    for (const k of ['profilePoints', 'discipline', 'success'])
       db.content[k] = String(f.get(k) || '').split('\n').map(v => v.trim()).filter(Boolean);
     save(); toast('হোম পেজ সেভ হয়েছে ✔');
   });
