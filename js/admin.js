@@ -22,6 +22,7 @@ const IC = {
 };
 const stat = (icon, n, label, tab) =>
   `<button class="stat" onclick="openTab('${tab}')"><span class="ic">${icon}</span><b>${bn(n)}</b><span>${label}</span></button>`;
+const taka = n => { const v = Number(n); return Number.isFinite(v) && v > 0 ? '৳' + v.toLocaleString('bn-BD', { maximumFractionDigits: 2 }) : ''; };
 const tagClass = st => st === 'নতুন আবেদন' ? 'tag warn' : st === 'বাতিল' ? 'tag off' : 'tag';
 
 function save() { saveDB(db); db = loadDB(); render(); }
@@ -92,7 +93,12 @@ function render() {
         ${a.presentAddress || a.address ? `<p class="meta">বর্তমান ঠিকানা: ${esc(a.presentAddress || a.address)}</p>` : ''}
         ${a.permanentAddress ? `<p class="meta">স্থায়ী ঠিকানা: ${esc(a.permanentAddress)}</p>` : ''}
         ${a.prev || a.prevClass ? `<p class="meta">আগে: ${esc(a.prev || '')}${a.prevClass ? ' · ' + esc(a.prevClass) : ''}</p>` : ''}
-        ${a.status === 'নতুন আবেদন' ? `<div class="row">
+        ${a.jamat || a.monthlyFee ? `<p class="meta">জামাত: ${esc(a.jamat || '')}${a.monthlyFee ? ' · ধার্য বেতন: ' + taka(a.monthlyFee) + ' / মাস' : ''}</p>` : ''}
+        ${a.status === 'নতুন আবেদন' ? `<div class="form-grid">
+          <div><label>জামাতের নাম</label><input id="jamat-${a.id}" placeholder="জামাতের নাম লিখুন"></div>
+          <div><label>ধার্য বেতন (টাকা / মাস)</label><input id="fee-${a.id}" type="number" inputmode="decimal" min="1" step="0.01" placeholder="যেমন: 1500"></div>
+          </div>
+          <div class="row">
           <button class="btn small" onclick="approve('${a.id}')">ভর্তি নিশ্চিত + অভিভাবক আইডি</button>
           <button class="btn small danger" onclick="rejectApp('${a.id}')">বাতিল</button></div>` : ''}
       </div>`).join('')
@@ -102,7 +108,7 @@ function render() {
     ? db.students.map(st => {
         const g = db.users.find(x => x.role === 'guardian' && (x.studentIds || []).includes(st.id));
         return `<div class="card"><b>${esc(st.name)}</b> <span class="${tagClass(st.status)}">${esc(st.status)}</span>
-          <p class="meta">${esc(st.className)} · অভিভাবক: ${esc(st.guardian)}${st.phone ? ' · ' + esc(st.phone) : ''}</p>
+          <p class="meta">${esc(st.className)}${st.jamat ? ' · জামাত: ' + esc(st.jamat) : ''}${st.monthlyFee ? ' · ধার্য বেতন: ' + taka(st.monthlyFee) + ' / মাস' : ''} · অভিভাবক: ${esc(st.guardian)}${st.phone ? ' · ' + esc(st.phone) : ''}</p>
           ${g ? `<p>অভিভাবকের ইউজার আইডি: <b>${esc(g.username)}</b></p>` : '<p>অভিভাবক আইডি যুক্ত নেই।</p>'}
           ${st.update ? `<p>ছাত্রের আপডেট: ${esc(st.update)}</p>` : ''}
           <div class="row"><button class="btn small ghost" onclick="linkGuardian('${st.id}')">অভিভাবক যুক্ত করুন</button>
@@ -277,6 +283,12 @@ function render() {
 
 function approve(id) {
   const a = db.applications.find(x => x.id === id); if (!a) return;
+  const jamatEl = document.getElementById('jamat-' + id);
+  const feeEl = document.getElementById('fee-' + id);
+  const jamat = jamatEl ? jamatEl.value.trim() : '';
+  const monthlyFee = feeEl ? Number(feeEl.value) : 0;
+  if (!jamat) { toast('জামাতের নাম লিখুন'); if (jamatEl) jamatEl.focus(); return; }
+  if (!(monthlyFee > 0)) { toast('ধার্য বেতন লিখুন'); if (feeEl) feeEl.focus(); return; }
   const st = { id: uid('st'), name: a.name, nameEn: a.nameEn || '', className: a.className,
     guardian: a.guardian, relation: a.relation || '', father: a.father || '',
     fatherPhone: a.fatherPhone || '', mother: a.mother || '', motherPhone: a.motherPhone || '',
@@ -289,7 +301,7 @@ function approve(id) {
     permanentDistrict: a.permanentDistrict || '', permanentDivision: a.permanentDivision || '',
     dob: a.dob, birthReg: a.birthReg || '', blood: a.blood || '', photo: a.photo || '',
     prev: a.prev || '', prevClass: a.prevClass || '',
-    status: 'ভর্তি সম্পন্ন', note: '', update: '' };
+    jamat, monthlyFee, status: 'ভর্তি সম্পন্ন', note: '', update: '' };
   db.students.unshift(st);
   // No student panel/account: only a guardian account is opened.
   // Guardian account: reuse the one with the same mobile, else open a new ID
@@ -307,9 +319,9 @@ function approve(id) {
       name: a.guardian || 'অভিভাবক', phone: a.phone || '', studentIds: [st.id] });
     gNote = 'অভিভাবকের ইউজার আইডি: ' + gname + '\nঅভিভাবকের পাসওয়ার্ড: ' + gpass;
   }
-  a.status = 'ভর্তি সম্পন্ন';
+  a.status = 'ভর্তি সম্পন্ন'; a.jamat = jamat; a.monthlyFee = monthlyFee;
   save();
-  alert(`ভর্তি সম্পন্ন ✔\n${gNote}\nজানিয়ে দিন।`);
+  alert(`ভর্তি সম্পন্ন ✔\nজামাত: ${jamat}\nধার্য বেতন: ${taka(monthlyFee)} / মাস\n${gNote}\nজানিয়ে দিন।`);
 }
 function rejectApp(id) {
   const a = db.applications.find(x => x.id === id);
@@ -319,8 +331,12 @@ function editStudent(id) {
   const st = db.students.find(x => x.id === id); if (!st) return;
   const name = prompt('ছাত্রের নাম', st.name); if (name === null) return;
   const className = prompt('বিভাগ', st.className); if (className === null) return;
+  const jamat = prompt('জামাতের নাম', st.jamat || ''); if (jamat === null) return;
+  const fee = prompt('ধার্য বেতন (টাকা / মাস)', st.monthlyFee || ''); if (fee === null) return;
   const status = prompt('অবস্থা', st.status); if (status === null) return;
-  Object.assign(st, { name: name.trim(), className: className.trim(), status: status.trim() });
+  Object.assign(st, { name: name.trim(), className: className.trim(),
+    jamat: jamat.trim(), monthlyFee: Number(fee) > 0 ? Number(fee) : '',
+    status: status.trim() });
   save(); toast('সেভ হয়েছে ✔');
 }
 function delStudent(id) {

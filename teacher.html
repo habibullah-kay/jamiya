@@ -5,8 +5,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261227-addressboxes">
-<script src="js/store.js?v=20261227-supabase-live"></script>
+<link rel="stylesheet" href="css/style.css?v=20261227-jamatfee">
+<script src="js/store.js?v=20261227-jamatfee"></script>
 <script>if (!guard('teacher')) document.documentElement.style.display = 'none';</script>
 </head>
 <body>
@@ -24,7 +24,7 @@ document.getElementById('who').textContent = session()?.name || '';
 document.getElementById('students').innerHTML = db.students.length
   ? db.students.map(st => `<div class="card"><b>${esc(st.name)}</b>
       <span class="tag">${esc(st.status)}</span>
-      <p>${esc(st.className)} · অভিভাবক: ${esc(st.guardian)} · ${esc(st.phone || '')}</p>
+      <p>${esc(st.className)}${st.jamat ? ' · জামাত: ' + esc(st.jamat) : ''}${st.monthlyFee ? ' · ধার্য বেতন: ৳' + Number(st.monthlyFee).toLocaleString('bn-BD') + ' / মাস' : ''} · অভিভাবক: ${esc(st.guardian)} · ${esc(st.phone || '')}</p>
       ${st.update ? `<p>ছাত্রের আপডেট: ${esc(st.update)}</p>` : ''}</div>`).join('')
   : '<p>ছাত্র নেই।</p>';
 document.getElementById('apps').innerHTML = db.applications.length
