@@ -40,7 +40,10 @@
 বেতন যাচাই চালু করতে SQL Editor-এ আরও চালান:
 `supabase-sms-transaction.sql` (টাকা আসার SMS সার্ভারে জমা),
 `supabase-fee-payment.sql` (TrxID যাচাই, একবারই ব্যবহার, রশিদ) ও
-`supabase-transactions-list.sql` (এডমিন প্যানেলে লেনদেনের তালিকা)।
+`supabase-transactions-list.sql` (এডমিন প্যানেলে লেনদেনের তালিকা) ও
+`supabase-photo-bucket.sql` (ছবির জন্য Supabase Storage বাকেট
+`jamiya-photos` — গ্যালারি ও ছাত্রের ছবি ডাটাবেজে না রেখে বাকেটে থাকে,
+ডাটাবেজে শুধু ছবির লিংক থাকে)।
 যে সিমে টাকা আসবে সেই ফোনে SMS Forwarder অ্যাপ চালু থাকতে হবে।
 `SUPABASE_URL` খালি থাকলে সাইট আগের মতো ব্রাউজার-ডেমো মোডে চলে।
 ফি/বয়সসীমা নমুনা — এডমিন প্যানেল থেকে আসল তথ্য বসান।

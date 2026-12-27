@@ -6,6 +6,7 @@
 const SUPABASE_URL = 'https://acxgtqmpcpzrpvsoubkr.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjeGd0cW1wY3B6cnB2c291YmtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMzU0MzUsImV4cCI6MjExMzkxMTQzNX0.AfI1MeL6vqwyZkH3a_BpbMUhtdeyhUsMLpOUkJVU85k';
 const serverEnabled = () => !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+const PHOTO_BUCKET = 'jamiya-photos';
 const DB_KEY = 'jamiyaDBv1';
 const SESSION_KEY = 'jamiyaSession';
 
@@ -189,6 +190,31 @@ function pickPublic(db) {
 function pickPrivate(db) {
   return { students: db.students || [], applications: db.applications || [],
     users: (db.users || []).map(u => { const c = { ...u }; delete c.password; return c; }) };
+}
+// Photos live in Supabase Storage bucket "jamiya-photos" (public read,
+// image-only upload, see supabase-photo-bucket.sql) so the database JSON
+// stays light. Returns the public URL, or the original data URL as a
+// fallback if the bucket is not set up yet / upload fails.
+async function uploadPhoto(dataUrl, folder) {
+  if (!serverEnabled() || !/^data:image\//.test(dataUrl || '')) return dataUrl;
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
+    const id = (crypto.randomUUID ? crypto.randomUUID()
+      : Date.now() + '-' + Math.random().toString(36).slice(2));
+    const path = (folder === 'students' ? 'students/' : 'gallery/') + id + '.jpg';
+    const r = await fetch(SUPABASE_URL + '/storage/v1/object/' + PHOTO_BUCKET + '/' + path, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY,
+        Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+        'Content-Type': 'image/jpeg', 'x-upsert': 'false' },
+      body: blob
+    });
+    if (!r.ok) throw new Error('photo upload ' + r.status);
+    return SUPABASE_URL + '/storage/v1/object/public/' + PHOTO_BUCKET + '/' + path;
+  } catch (e) {
+    console.warn('photo bucket upload failed, keeping inline photo', e);
+    return dataUrl;
+  }
 }
 async function rpc(name, args) {
   const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {

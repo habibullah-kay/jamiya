@@ -43,7 +43,7 @@ const taka = n => { const v = Number(n); return Number.isFinite(v) && v > 0 ? '�
 const tagClass = st => st === 'নতুন আবেদন' ? 'tag warn' : st === 'বাতিল' ? 'tag off' : 'tag';
 
 function save() { saveDB(db); db = loadDB(); render(); }
-// Shrink an uploaded photo (max 1280px, JPEG) so demo localStorage can hold it.
+// Shrink an uploaded photo (max 1280px, JPEG) before bucket upload.
 function shrinkImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -237,7 +237,7 @@ function render() {
       <label>ছবির নিচের লেখা (ইচ্ছা হলে)</label>
       <input name="caption" placeholder="যেমন: মাদ্রাসা প্রাঙ্গণ">
       <p class="row"><button class="btn small">ছবি যোগ করুন</button></p>
-      <p class="meta">ছবি ছোট করে সেভ হয়, হোম পেজে “মাদ্রাসার ছবি” অংশে দেখাবে। ছবি সার্ভারে সেভ হয়।</p>
+      <p class="meta">ছবি ছোট করে Supabase Storage বাকেটে (jamiya-photos) সেভ হয়, হোম পেজে “মাদ্রাসার ছবি” অংশে দেখাবে।</p>
     </form>
     <form id="photoUrlForm" class="form-card">
       <label>অথবা ছবির লিংক (URL)</label>
@@ -315,9 +315,10 @@ function render() {
       const have = new Set((db.photos || []).map(p => p.src));
       const added = [];
       for (const file of files) {
-        const src = await shrinkImage(file);
-        if (have.has(src)) continue; // same photo already added — skip duplicate
-        have.add(src);
+        const shrunk = await shrinkImage(file);
+        if (have.has(shrunk)) continue;
+        const src = await uploadPhoto(shrunk, 'gallery');
+        have.add(shrunk); have.add(src);
         added.push({ id: uid('ph'), src, caption });
       }
       if (!added.length) { render(); toast('এই ছবি আগেই যোগ করা আছে'); return; }

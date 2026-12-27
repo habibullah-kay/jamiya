@@ -241,7 +241,7 @@ async function saveEditRecord(form) {
   const photoFile = photoInput && photoInput.files && photoInput.files[0];
   if (photoFile) {
     if (!photoFile.type.startsWith('image/')) { toast('শুধু ছবি দেওয়া যাবে'); return; }
-    try { values.photo = await shrinkStudentPhoto(photoFile); }
+    try { values.photo = await uploadPhoto(await shrinkStudentPhoto(photoFile), 'students'); }
     catch (err) { console.warn('student photo update failed', err); toast('ছবিটা পড়া যায়নি, অন্য ছবি দিন'); return; }
   } else if (document.getElementById('editPhotoRemove')?.checked) {
     values.photo = '';
