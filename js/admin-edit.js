@@ -124,6 +124,7 @@ function editRecordForm(kind, record) {
       ${editField('ধার্য বেতন (টাকা / মাস)', 'monthlyFee', r.monthlyFee, 'inputmode="decimal" min="0" step="0.01"', 'number')}
       ${kind === 'student' ? editField('ছাত্রের অবস্থা', 'status', r.status) : ''}
       ${kind === 'student' ? editField('ছাত্রের আপডেট', 'update', r.update) : ''}
+      ${kind === 'student' ? editField('ফলাফল', 'result', r.result) : ''}
       ${kind === 'student' ? `<div class="full"><label>নোট</label><textarea name="note">${esc(r.note || '')}</textarea></div>` : ''}
     </div>
     ${kind === 'application' ? `<p class="meta">অভিভাবকের অঙ্গীকার: ${r.pledge ? 'মেনে নেওয়া হয়েছে ✔' : 'রেকর্ড নেই'}</p>` : ''}
@@ -260,6 +261,7 @@ async function saveEditRecord(form) {
   if (kind === 'student') {
     record.status = String(f.get('status') || '').trim() || record.status;
     record.update = String(f.get('update') || '').trim();
+    record.result = String(f.get('result') || '').trim();
     record.note = String(f.get('note') || '').trim();
   }
   syncGuardianAccount(student, values);
