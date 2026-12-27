@@ -79,7 +79,7 @@ footer small{color:#c4dcc9;margin-top:12px}
 .mini{height:100%}
 .price div{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:76px}
 .pills button{min-height:48px;display:flex;align-items:center;justify-content:center}
-.dob select{min-height:50px}
+.dob select{min-height:58px;font-size:17px;line-height:1.4;padding:0 10px}
 
 /* Section points: dot and text flush at the front (left), rows aligned */
 #sections{text-align:left}
