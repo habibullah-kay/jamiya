@@ -162,3 +162,43 @@ a:active,button:active{outline:none}
   #receiptCard{position:absolute;inset:16px auto auto 16px;width:calc(100% - 32px)}
   #receiptCard .receipt-actions{display:none}
 }
+
+/* Guardian panel: alignment & font-size correction (2026-12-27) */
+.guardian-panel{max-width:640px;margin:0 auto;padding:18px 16px 28px;text-align:left}
+.guardian-panel .topbar{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;padding-bottom:12px}
+.guardian-panel .topbar h1{font-size:22px;line-height:1.4;margin:0;white-space:nowrap}
+.guardian-panel .top-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:nowrap}
+.guardian-panel .top-actions .tag{font-size:12.5px;line-height:1.4;padding:3px 10px;white-space:nowrap}
+.guardian-panel .top-actions .btn.small{min-height:38px;padding:6px 14px;font-size:14px;line-height:1.4;white-space:nowrap}
+.guardian-panel .note{font-size:15px;line-height:1.45;margin:12px 0 2px}
+.guardian-panel h3{font-size:18px;line-height:1.45;margin:24px 0 10px;padding-bottom:6px;text-align:left}
+.guardian-panel .card{padding:16px;border-radius:16px;margin-bottom:12px;text-align:left}
+.guardian-panel .card>b{font-size:18px;line-height:1.45;vertical-align:middle}
+.guardian-panel .card p{font-size:15px;line-height:1.45;margin-top:6px}
+.guardian-panel .tag{font-size:12.5px;line-height:1.4;vertical-align:middle}
+.guardian-panel .app-photo{width:76px;height:90px;margin:0 0 10px 12px;border-radius:12px}
+.guardian-panel .guardian-card .detail{grid-template-columns:118px 1fr;gap:7px 12px;margin-top:12px;font-size:15px;line-height:1.45;align-items:start}
+.guardian-panel .guardian-card .detail dt,.guardian-panel .guardian-card .detail dd{line-height:1.45;text-align:left;overflow-wrap:anywhere}
+.guardian-panel .fee-steps{font-size:15px;line-height:1.45;padding-left:24px}
+.guardian-panel .fee-steps li{margin-bottom:6px;padding-left:2px}
+.guardian-panel .fee-help{font-size:14px;line-height:1.45;margin-top:10px}
+.guardian-panel label{font-size:15px;line-height:1.4;margin:14px 0 6px;text-align:left}
+.guardian-panel input,.guardian-panel select{height:54px;min-height:54px;padding:0 14px;font-size:16px;line-height:1.4;text-align:left;border-radius:12px}
+.guardian-panel .fee-card input,.guardian-panel .fee-card select{height:54px;min-height:54px}
+.guardian-panel #feeSubmit{width:100%;min-height:52px;font-size:17px;line-height:1.4;border-radius:26px}
+.guardian-panel .fee-status{font-size:15px;line-height:1.45}
+.guardian-panel .receipt-card .detail{grid-template-columns:118px 1fr;gap:7px 12px;font-size:15px;line-height:1.45;align-items:start}
+.guardian-panel .fee-history-card{gap:12px;align-items:center}
+.guardian-panel .fee-history-card b{font-size:16px;line-height:1.45}
+.guardian-panel .fee-history-card span{font-size:14px;line-height:1.45}
+.guardian-panel #passForm .btn{min-height:46px;font-size:15px;padding:8px 22px}
+@media(max-width:420px){
+  .guardian-panel{padding:14px 12px 24px}
+  .guardian-panel .topbar h1{font-size:20px}
+  .guardian-panel .top-actions{gap:6px}
+  .guardian-panel .top-actions .tag{display:none}
+  .guardian-panel .top-actions .btn.small{min-height:36px;padding:5px 12px;font-size:13.5px}
+  .guardian-panel h3{font-size:17.5px;margin-top:22px}
+  .guardian-panel .card{padding:14px}
+  .guardian-panel .guardian-card .detail,.guardian-panel .receipt-card .detail{grid-template-columns:100px 1fr;gap:6px 10px;font-size:14.5px}
+}
