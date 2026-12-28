@@ -153,3 +153,29 @@ body.admin-page{background:#f7fbf8;color:#111;font-family:'Tiro Bangla',serif;li
   .photo-admin-grid{grid-template-columns:1fr}
 }
 .admin-title{text-align:left}
+
+/* Fee page (menu -> বেতন): student list + per-student fee page */
+.fee-hint{color:#333;margin:0 2px 12px}
+.admin-page .fee-student{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:left;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.admin-page .fee-student:active{transform:scale(.995);background:#eef6f0}
+.fee-student-main{flex:1;min-width:0;display:grid;gap:2px}
+.fee-student-main b{font-size:17px;color:#14532d;overflow-wrap:anywhere}
+.fee-student-main small,.fee-student-side small{color:#333;font-size:13.5px}
+.fee-student-side{flex:0 0 auto;display:grid;gap:4px;justify-items:end;text-align:right}
+.fee-head{display:flex;gap:16px;align-items:center}
+.fee-photo{width:84px;height:100px;object-fit:cover;border:1px solid #cfe3d6;border-radius:12px;background:#eef6f0;flex:0 0 auto}
+.admin-page .fee-name{margin:0;font-size:24px}
+.admin-page .fee-name::after{display:none}
+.fee-months{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:8px}
+.fee-month-chip{display:inline-grid;gap:1px;background:#eef6f0;border:1px solid #9fc7ab;color:#14532d;border-radius:14px;padding:8px 14px;font-weight:700}
+.fee-month-chip small{color:#333;font-weight:400}
+#manualFeeStatus{color:#b42318;font-weight:700}
+@media(max-width:560px){
+  .admin-page .fee-student{align-items:flex-start}
+  .fee-head{align-items:flex-start}
+  .fee-photo{width:68px;height:82px}
+  .admin-page .fee-name{font-size:21px}
+}
+@media(max-width:420px){
+  .fee-student-side .tag{white-space:normal;text-align:center}
+}

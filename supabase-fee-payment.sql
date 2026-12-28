@@ -35,11 +35,14 @@ create table if not exists public.jamiya_fee_payments (
   class_name text not null default '',
   month text not null,
   amount numeric(12,2) not null check (amount > 0),
-  method text not null check (method in ('bkash','nagad','bank')),
+  method text not null check (method in ('bkash','nagad','bank','cash')),
   sender text not null default '',
   trx_id text not null unique,
-  transaction_id bigint not null unique
+  transaction_id bigint unique
     references public.jamiya_transactions(id),
+  source text not null default 'online',
+  note text not null default '',
+  recorded_by text not null default '',
   paid_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
@@ -67,7 +70,9 @@ as $$
     'method', p.method,
     'sender', p.sender,
     'trx_id', p.trx_id,
-    'paid_at', p.paid_at
+    'paid_at', p.paid_at,
+    'source', p.source,
+    'note', p.note
   );
 $$;
 revoke execute on function public.jamiya_receipt_json(

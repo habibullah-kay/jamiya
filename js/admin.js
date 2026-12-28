@@ -14,9 +14,11 @@ document.getElementById('who').textContent = me ? me.name : '';
 const tabs = document.getElementById('tabs');
 function openTab(name) {
   tabs.querySelectorAll('button[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
-  for (const t of ['dash', 'apps', 'students', 'txn', 'accounts', 'content'])
+  for (const t of ['dash', 'apps', 'students', 'fee', 'txn', 'accounts', 'content'])
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
   if (name === 'txn' && txnRows === null && !txnLoading) loadTransactions();
+  if (name === 'fee' && typeof loadAdminFees === 'function'
+      && feeRows === null && !feeLoading) loadAdminFees();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 const menuBtn = document.getElementById('menuBtn');
@@ -464,6 +466,10 @@ function render() {
     db.notices.unshift({ id: uid('n'), title: String(f.get('title')).trim(), body: String(f.get('body')).trim() });
     save(); toast('নোটিশ যোগ হয়েছে ✔');
   });
+  // Fee page list follows student edits; an open student fee page is
+  // left alone so its manual-fee form is not reset mid-typing.
+  if (typeof drawAdminFee === 'function' && feeRows !== null && !feeStudentId)
+    drawAdminFee();
   initEditForm();
 }
 

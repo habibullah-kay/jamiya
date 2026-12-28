@@ -1,5 +1,6 @@
 // Guardian fee page: verify TrxID, receipt, previous receipts.
-const feeMethodNames = { bkash: 'বিকাশ', nagad: 'নগদ', bank: 'ব্যাংক' };
+const feeMethodNames = { bkash: 'বিকাশ', nagad: 'নগদ', bank: 'ব্যাংক',
+  cash: 'নগদ (দফতরে)', rocket: 'রকেট', upay: 'উপায়' };
 let feeReceipts = [];
 function feeMoney(amount) {
   const n = Number(amount);
@@ -33,8 +34,9 @@ function showReceipt(r) {
         ${row('বেতনের মাস', feeMonthLabel(r.month))}
         ${row('পরিমাণ', feeMoney(r.amount))}
         ${row('মাধ্যম', feeMethodNames[r.method] || r.method)}
-        ${row('পাঠিয়েছেন', r.sender)}
-        ${row('TrxID', r.trx_id)}
+        ${r.sender ? row('পাঠিয়েছেন', r.sender) : ''}
+        ${r.source === 'manual' ? row('ধরন', 'ম্যানুয়াল (দফতর থেকে সেভ)') : row('TrxID', r.trx_id)}
+        ${r.note ? row('নোট', r.note) : ''}
         ${row('তারিখ', feeDate(r.paid_at))}
       </dl>
       <p class="row receipt-actions">
@@ -49,7 +51,7 @@ function renderFeeHistory() {
   box.innerHTML = feeReceipts.length ? feeReceipts.map((r, i) => `
     <div class="card fee-history-card">
       <div><b>${esc(r.student_name)}</b> · ${feeMonthLabel(r.month)}<br>
-      <span>${feeMoney(r.amount)} · ${esc(feeMethodNames[r.method] || r.method)} · TrxID ${esc(r.trx_id)}</span></div>
+      <span>${feeMoney(r.amount)} · ${esc(feeMethodNames[r.method] || r.method)}${r.source === 'manual' ? ' · ম্যানুয়াল' : ' · TrxID ' + esc(r.trx_id)}</span></div>
       <button class="btn small ghost" type="button" data-receipt="${i}">রশিদ দেখুন</button>
     </div>`).join('') : '<p>এখনো কোনো বেতনের রশিদ নেই।</p>';
   box.querySelectorAll('[data-receipt]').forEach(btn =>

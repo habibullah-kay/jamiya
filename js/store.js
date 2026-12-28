@@ -464,6 +464,34 @@ async function adminTransactions() {
   const rows = await rpc('jamiya_admin_transactions', { p_token: s.token });
   return Array.isArray(rows) ? rows : null;
 }
+// Admin fee page: all fee payments (online verified + manual) and
+// manual fee entry per student. Admin session only; see
+// supabase-admin-student-fees.sql. Returns null when not admin.
+async function adminFeePayments() {
+  const s = session();
+  if (!serverEnabled() || !s || !s.token || s.role !== 'admin') return null;
+  const rows = await rpc('jamiya_admin_fee_payments', { p_token: s.token });
+  return Array.isArray(rows) ? rows : null;
+}
+async function adminManualFee(payment) {
+  const s = session();
+  if (!serverEnabled() || !s || !s.token || s.role !== 'admin')
+    throw new Error('admin login required');
+  return rpc('jamiya_admin_manual_fee', {
+    p_token: s.token,
+    p_student_id: payment.studentId,
+    p_month: payment.month,
+    p_amount: payment.amount,
+    p_method: payment.method,
+    p_note: payment.note || ''
+  });
+}
+async function adminDeleteManualFee(id) {
+  const s = session();
+  if (!serverEnabled() || !s || !s.token || s.role !== 'admin')
+    throw new Error('admin login required');
+  return rpc('jamiya_admin_delete_manual_fee', { p_token: s.token, p_id: id });
+}
 // IDs interpolated into inline onclick handlers must be plain tokens;
 // anything else (e.g. a crafted application id) is stripped, so it can
 // never break out of the handler string.
