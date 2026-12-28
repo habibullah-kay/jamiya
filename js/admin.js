@@ -13,6 +13,9 @@ document.getElementById('who').textContent = me ? me.name : '';
 
 const tabs = document.getElementById('tabs');
 function openTab(name) {
+  if (name !== 'result' && typeof rmDirty !== 'undefined' && rmDirty
+      && !confirm('রেজাল্টে অসেভ করা পরিবর্তন আছে। অন্য পেজে গেলে খসড়া এই ট্যাবে থাকবে, কিন্তু সার্ভারে যাবে না। যাবেন?'))
+    return;
   tabs.querySelectorAll('button[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
   for (const t of ['dash', 'apps', 'students', 'fee', 'result', 'txn', 'accounts', 'content'])
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);

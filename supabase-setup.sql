@@ -108,15 +108,20 @@ begin
     'state', v_state);
 end $$;
 
--- Role-filtered state: admin/teacher see all; guardian only own students,
+-- Role-filtered state: admin sees all; teacher sees all but result marks;
+-- guardian only own students,
 -- own applications (same mobile) and own account row. No passwords ever.
 create or replace function public.jamiya_state_for(p_user_id text, p_role text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare st public.jamiya_state; v_meta jsonb; v_ids jsonb; v_phone text;
 begin
   select * into st from public.jamiya_state where id = 1;
-  if p_role in ('admin','teacher') then
+  if p_role = 'admin' then
     return st.public_data || st.private_data;
+  end if;
+  if p_role = 'teacher' then
+    -- Result marks (resultMgmt) are admin-only.
+    return st.public_data || (st.private_data - 'resultMgmt');
   end if;
   select x into v_meta from jsonb_array_elements(st.private_data->'users') x
    where x->>'id' = p_user_id limit 1;

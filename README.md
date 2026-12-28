@@ -73,3 +73,9 @@
 যে সিমে টাকা আসবে সেই ফোনে SMS Forwarder অ্যাপ চালু থাকতে হবে।
 `SUPABASE_URL` খালি থাকলে সাইট আগের মতো ব্রাউজার-ডেমো মোডে চলে।
 ফি/বয়সসীমা নমুনা — এডমিন প্যানেল থেকে আসল তথ্য বসান।
+
+
+## Result management v2 (2026-12-28)
+
+- Separate result set per exam/year/section/jamat; old sets stay as history.
+- Run `supabase-result-privacy.sql` once so teachers never receive marks from the server.

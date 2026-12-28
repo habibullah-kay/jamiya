@@ -253,6 +253,9 @@ function cacheDB(db) {
   const copy = JSON.parse(JSON.stringify(db));
   if (serverEnabled() && Array.isArray(copy.users))
     for (const u of copy.users) delete u.password;
+  // Marks are admin-only: never cache them for teacher/guardian/public.
+  const sess = session();
+  if (!sess || sess.role !== 'admin') delete copy.resultMgmt;
   try { localStorage.setItem(DB_KEY, JSON.stringify(copy)); }
   catch (e) { console.warn('DB cache save failed (storage full?)', e); }
 }
@@ -395,7 +398,8 @@ async function syncFromServer() {
     merged.settings = normalizeSettings(merged.settings);
     for (const k of ['sections', 'fees', 'notices', 'photos', 'students', 'applications', 'users'])
       if (!Array.isArray(merged[k])) merged[k] = cur[k] || [];
-    if (!merged.resultMgmt || typeof merged.resultMgmt !== 'object')
+    if (!s || s.role !== 'admin') delete merged.resultMgmt;
+    else if (!merged.resultMgmt || typeof merged.resultMgmt !== 'object')
       merged.resultMgmt = cur.resultMgmt || {};
     // Students saved before দাখেলা existed get their unique number here;
     // an admin session saves it back so it is stored on the server.
@@ -526,7 +530,12 @@ function setSession(u) {
 function logout() {
   const s = session();
   if (serverEnabled() && s && s.token) rpc('jamiya_logout', { p_token: s.token }).catch(e => console.warn('logout failed', e));
-  localStorage.removeItem(SESSION_KEY); location.href = 'index.html';
+  localStorage.removeItem(SESSION_KEY);
+  // Private cache (students, marks) must not stay on a shared phone.
+  localStorage.removeItem(DB_KEY);
+  try { sessionStorage.removeItem('jamiyaResultDraft'); }
+  catch (e) { console.warn('draft clear failed', e); }
+  location.href = 'index.html';
 }
 // Guard runs before panel content renders.
 // Hidden login paths: admin -> /adminj , teacher -> /shikkhokj
