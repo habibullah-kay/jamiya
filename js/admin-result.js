@@ -1,255 +1,310 @@
-// Admin ফলাফল page: the user's own result-management design, exactly
-// as in his HTML sample (result-mgmt.html is that page, unchanged
-// except a save bridge). This file only feeds it Jamiya data:
-// students (name + দাখেলা) come from the Jamiya student list, and
-// every save inside the page is stored on the server in
-// db.resultMgmt.original, with a summary on each student record so
-// the guardian result page shows it. Marks stay admin-only
-// (resultMgmt is private data; see store.js / result-privacy SQL).
+// Admin ফলাফল page (new simple layout, ordered 2026-12-28):
+// students come from the admitted-student list; class is chosen from a
+// dropdown; the exam and the subjects come from the syllabus; the
+// table has only name / দাখেলা / ফলাফল যোগ করুন; tapping the button
+// beside a name opens a popup to write that student's result and
+// save it; results reach guardians only after পাবলিশ করুন.
+//
+// Drafts live in db.resultMgmt.simple (private, admin-only). Saving
+// in the popup does NOT publish: publishing copies the saved results
+// of the chosen class + exam onto each student record (st.result),
+// which is what the guardian result page reads. Older result data
+// (resultMgmt.original / manual) is left untouched.
 let resultStudentId = null;
-let rmFrameReady = false;
-let rmSaveTimer = null;
-let rmLastSaved = '';
+let resultClass = '';
+let resultExam = '';
+let resultPopupStudentId = null;
 
-const rmClone = o => JSON.parse(JSON.stringify(o ?? null));
-const rmBn = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const rsBn = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const rsNum = v => {
+  const n = parseFloat(String(v ?? '').replace(/[০-৯]/g,
+    c => '০১২৩৪৫৬৭৮৯'.indexOf(c)));
+  return Number.isFinite(n) ? n : null;
+};
 
-// Old v2 shape (exam sets) -> the sample page's flat shape, once.
-// Subjects/marks/merge/grades of the active set are carried over;
-// hand-written results become the guardian summary.
-function rmFromSets(raw) {
-  const sets = Array.isArray(raw && raw.sets) ? raw.sets : [];
-  const set = sets.find(s => s.id === raw.activeSetId) || sets[0];
-  if (!set) return null;
-  const byId = {};
-  for (const st of db.students) {
-    const row = (set.marks && set.marks[st.id]) || {};
-    byId[st.dakhila] = {
-      id: 100000 + (parseInt(st.dakhila, 10) || 0),
-      name: st.name || '', dakhila: st.dakhila || '',
-      marks: rmClone(row), editing: false, saved: true,
-      meritRank: '', division: ''
-    };
-    const manual = set.manual && set.manual[st.id];
-    if (manual && String(manual).trim()) {
-      if (!st.result) st.result = String(manual).trim();
-      (db.resultMgmt.manual = db.resultMgmt.manual || {})
-        [st.dakhila] = String(manual).trim();
-    }
-  }
-  return {
-    subjects: rmClone(set.subjects || []),
-    students: Object.values(byId),
-    institutionName: raw.instName || '',
-    institutionAddress: raw.instAddress || '',
-    examName: set.examName || '',
-    className: [set.jamat, set.section].filter(Boolean).join(' · '),
-    gradeSetting: set.gradeSetting ||
-      '80=মুমতাজ, 70=জায়্যিদ জিদ্দান, 60=জায়্যিদ, 50=মকবুল, 0=রাসিব',
-    mergeGroups: rmClone(set.mergeGroups || []),
-    maxMeritRank: set.maxMeritRank || 0,
-    noteLeft: set.noteLeft || '', noteRight: set.noteRight || '',
-    pageOrientation: set.orientation || 'portrait',
-    showMode: 'all'
-  };
+// Syllabus: exams and subjects per division. Stored in
+// db.resultMgmt.simple.syllabus once saved, so later edits to the
+// stored syllabus win over these defaults.
+const RS_DEFAULT_SYLLABUS = {
+  exams: ['প্রথম সাময়িক পরীক্ষা', 'দ্বিতীয় সাময়িক পরীক্ষা',
+    'বার্ষিক পরীক্ষা', 'বেফাক কেন্দ্রীয় পরীক্ষা'],
+  subjects: {
+    'নূরানী বিভাগ': ['কুরআন', 'বাংলা', 'আরবী', 'গণিত', 'ইংরেজি', 'দীনিয়াত'],
+    'হিফজ বিভাগ': ['হিফজ ও তিলাওয়াত', 'তাজবীদ', 'মাসায়েল'],
+    'কিতাব বিভাগ': ['কুরআন', 'হাদীস', 'ফিকহ', 'আরবী ব্যাকরণ', 'বাংলা'],
+    'দাওরায়ে হাদীস': ['বুখারী শরীফ', 'মুসলিম শরীফ', 'তিরমিযী শরীফ',
+      'আবু দাউদ শরীফ', 'নাসায়ী শরীফ', 'ইবনে মাজাহ শরীফ']
+  },
+  fallbackSubjects: ['কুরআন', 'বাংলা', 'আরবী', 'গণিত', 'দীনিয়াত']
+};
+
+function rsData() {
+  if (!db.resultMgmt || typeof db.resultMgmt !== 'object')
+    db.resultMgmt = {};
+  const simple = db.resultMgmt.simple;
+  if (!simple || typeof simple !== 'object')
+    db.resultMgmt.simple = { syllabus: null, entries: {} };
+  if (!db.resultMgmt.simple.entries ||
+      typeof db.resultMgmt.simple.entries !== 'object')
+    db.resultMgmt.simple.entries = {};
+  return db.resultMgmt.simple;
 }
-
-// Seed for the sample page: saved result data, with the student rows
-// synced to the Jamiya student list (new students appear, deleted
-// students' rows go, names follow the student record).
-function rmSeedData() {
-  const raw = db.resultMgmt || {};
-  let data = raw.original && Array.isArray(raw.original.students)
-    ? rmClone(raw.original) : rmFromSets(raw);
-  if (!data) data = { subjects: [], students: [], mergeGroups: [] };
-  if (!Array.isArray(data.subjects)) data.subjects = [];
-  if (!Array.isArray(data.mergeGroups)) data.mergeGroups = [];
-  const rows = new Map();
-  for (const r of data.students || [])
-    if (r && r.dakhila) rows.set(String(r.dakhila), r);
-  data.students = db.students.map(st => {
-    const row = rows.get(String(st.dakhila)) || {
-      id: 100000 + (parseInt(st.dakhila, 10) || 0),
-      marks: {}, editing: false, saved: true, meritRank: '', division: ''
-    };
-    row.name = st.name || '';
-    row.dakhila = st.dakhila || '';
-    if (!row.marks || typeof row.marks !== 'object') row.marks = {};
-    return row;
-  });
-  if (!data.institutionName)
-    data.institutionName = (db.settings && db.settings.name) || '';
-  if (!data.institutionAddress)
-    data.institutionAddress = (db.settings && db.settings.address) || '';
-  if (!data.gradeSetting)
-    data.gradeSetting =
-      '80=মুমতাজ, 70=জায়্যিদ জিদ্দান, 60=জায়্যিদ, 50=মকবুল, 0=রাসিব';
-  return data;
+function rsSyllabus() {
+  const saved = rsData().syllabus;
+  if (saved && Array.isArray(saved.exams) && saved.exams.length &&
+      saved.subjects && typeof saved.subjects === 'object')
+    return saved;
+  return RS_DEFAULT_SYLLABUS;
 }
-
-// Guardian summary with the corrected calculation (design unchanged):
-// only complete results publish (every subject has a mark); average is
-// a percentage against each subject's full marks (merge group counts
-// as one unit, never above 100); a failed subject (below pass mark)
-// gives the lowest division and no merit rank; equal totals share a
-// rank, capped by "মেধাক্রম দেখানো হবে প্রথম কতজন".
-function rmSummaries(data) {
-  const subjects = data.subjects || [];
-  const fullOf = s => {
-    const v = parseFloat(s && s.full);
-    return Number.isFinite(v) && v > 0 ? v : 100;
-  };
-  const mark = (row, s) => {
-    const v = parseFloat(row.marks && row.marks[s.id]);
-    return Number.isFinite(v) ? Math.min(Math.max(v, 0), fullOf(s)) : 0;
-  };
-  const complete = row => subjects.length > 0 && subjects.every(s => {
-    const v = row.marks && row.marks[s.id];
-    return v !== undefined && v !== null && String(v).trim() !== '' &&
-      Number.isFinite(parseFloat(v));
-  });
-  const failed = row => subjects.some(s => {
-    const pass = parseFloat(s.pass);
-    return Number.isFinite(pass) && pass > 0 && mark(row, s) < pass;
-  });
-  const live = new Set(subjects.map(s => s.id));
-  const used = new Set(), groups = [];
-  for (const g of data.mergeGroups || []) {
-    const ids = (g.ids || []).filter(id => live.has(id) && !used.has(id));
-    if (ids.length >= 2) {
-      ids.forEach(id => used.add(id));
-      groups.push({ ids, method: g.method === 'sum' ? 'sum' : 'avg' });
-    }
-  }
-  const total = row => subjects.reduce((a, s) => a + mark(row, s), 0);
-  const average = row => {
-    if (!subjects.length) return '';
-    const inGroup = new Set();
-    let sum = 0, count = 0;
-    for (const g of groups) {
-      let marks = 0, fulls = 0, percents = 0;
-      g.ids.forEach(id => {
-        inGroup.add(id);
-        const sub = subjects.find(x => x.id === id);
-        marks += mark(row, sub); fulls += fullOf(sub);
-        percents += mark(row, sub) / fullOf(sub) * 100;
-      });
-      sum += g.method === 'sum' ? marks / fulls * 100
-        : percents / g.ids.length;
-      count++;
-    }
-    for (const s of subjects)
-      if (!inGroup.has(s.id)) {
-        sum += mark(row, s) / fullOf(s) * 100; count++;
-      }
-    return count ? (sum / count).toFixed(2) : '';
-  };
-  const rules = String(data.gradeSetting || '').split(/[,\n]/)
-    .map(item => {
-      const p = item.split('=');
-      if (p.length < 2) return null;
-      const threshold = parseFloat(p[0].trim());
-      const division = p.slice(1).join('=').trim();
-      return Number.isFinite(threshold) && division
-        ? { threshold: Math.min(100, Math.max(0, threshold)), division }
-        : null;
-    }).filter(Boolean).sort((a, b) => b.threshold - a.threshold)
-    .filter((r, i, a) => i === 0 || r.threshold !== a[i - 1].threshold);
-  const ranked = (data.students || [])
-    .filter(row => complete(row) && !failed(row))
-    .map(row => ({ row, total: total(row) }))
-    .sort((a, b) => b.total - a.total);
-  const ranks = new Map();
-  let prev = null, rank = 0;
-  ranked.forEach((item, i) => {
-    if (i === 0 || item.total !== prev) { rank = i + 1; prev = item.total; }
-    const cap = parseInt(data.maxMeritRank, 10) || 0;
-    ranks.set(String(item.row.dakhila),
-      cap > 0 && rank <= cap ? rank : 0);
-  });
-  const out = {};
-  for (const row of data.students || []) {
-    if (!complete(row)) continue;
-    const avg = average(row);
-    const rounded = Math.round(parseFloat(avg) * 100) / 100;
-    const rule = failed(row)
-      ? rules[rules.length - 1]
-      : rules.find(r => rounded >= r.threshold);
-    const parts = [];
-    if (data.examName) parts.push(data.examName);
-    parts.push('মোট ' + rmBn(total(row)));
-    parts.push('গড় ' + rmBn(avg));
-    if (rule) parts.push(rule.division);
-    const r = ranks.get(String(row.dakhila));
-    if (r) parts.push('মেধাক্রম ' + rmBn(r));
-    out[String(row.dakhila)] = parts.join(' — ');
-  }
-  return out;
+// Admitted students only (ভর্তি সম্পন্ন); a cancelled record never shows.
+function rsStudents() {
+  return (db.students || []).filter(st => st && st.status !== 'বাতিল');
 }
-
-function rmApplySave(data) {
-  if (!data || !Array.isArray(data.students) ||
-      !Array.isArray(data.subjects)) return;
-  const key = JSON.stringify(data);
-  if (key === rmLastSaved) return;
-  rmLastSaved = key;
-  const summaries = rmSummaries(data);
-  // Hand-written results (from before) survive: marks summary wins,
-  // otherwise the hand-written text stays for the guardian.
-  const manual = (db.resultMgmt && db.resultMgmt.manual) || {};
-  for (const st of db.students) {
-    const text = summaries[String(st.dakhila)] ||
-      manual[String(st.dakhila)];
-    if (text) st.result = text;
-    else if (st.result && db.resultMgmt && db.resultMgmt.original)
-      delete st.result;
+// শ্রেণী = the student's jamat; students without a jamat fall back to
+// their division (className) so nobody disappears from the list.
+function rsClassOf(st) { return st.jamat || st.className || ''; }
+function rsClasses() {
+  const seen = [];
+  for (const st of rsStudents()) {
+    const cls = rsClassOf(st);
+    if (cls && !seen.some(x => x.value === cls))
+      seen.push({ value: cls, division: st.className || '' });
   }
-  db.resultMgmt = { original: data, manual };
-  const r = saveDB(db);
-  if (r) r.catch(e => console.warn('result save failed', e));
+  return seen;
 }
-
-window.addEventListener('message', e => {
-  if (e.origin !== location.origin || !e.data || !e.data.jamiyaResult)
-    return;
-  const data = e.data.jamiyaResult;
-  clearTimeout(rmSaveTimer);
-  rmSaveTimer = setTimeout(() => rmApplySave(data), 700);
-});
+function rsSubjectsFor(cls) {
+  const syllabus = rsSyllabus();
+  const division = (rsClasses().find(x => x.value === cls) || {}).division;
+  const list = syllabus.subjects[cls] || syllabus.subjects[division] ||
+    syllabus.fallbackSubjects || RS_DEFAULT_SYLLABUS.fallbackSubjects;
+  return [...new Set((list || []).map(s => String(s).trim()).filter(Boolean))];
+}
+function rsKey(studentId) {
+  return [resultClass, resultExam, studentId].join('|');
+}
+function rsEntry(studentId) {
+  return rsData().entries[rsKey(studentId)] || null;
+}
+function rsClassStudents() {
+  return rsStudents()
+    .filter(st => rsClassOf(st) === resultClass)
+    .sort((a, b) => String(a.dakhila || '').localeCompare(
+      String(b.dakhila || ''), 'en', { numeric: true }));
+}
 
 function drawAdminResult() {
   const body = document.getElementById('resultBody');
   if (!body) return;
-  if (body.querySelector('iframe')) return; // keep the page as-is
-  try {
-    localStorage.setItem('resultManagerData',
-      JSON.stringify(rmSeedData()));
-  } catch (e) { console.warn('result seed failed', e); }
-  rmLastSaved = '';
-  body.innerHTML =
-    '<iframe id="rmFrame" title="রেজাল্ট ম্যানেজমেন্ট" ' +
-    'src="result-mgmt.html?v=20261228-security-result" ' +
-    'style="display:block;width:100%;height:calc(100dvh - 150px);' +
-    'min-height:560px;border:0;border-radius:14px"></iframe>';
-  const frame = document.getElementById('rmFrame');
-  frame.addEventListener('load', () => {
-    rmFrameReady = true;
-    if (resultStudentId) rmFindStudent(resultStudentId);
+  const classes = rsClasses();
+  if (!classes.some(x => x.value === resultClass))
+    resultClass = classes.length ? classes[0].value : '';
+  const exams = rsSyllabus().exams;
+  if (!exams.includes(resultExam)) resultExam = exams[0] || '';
+  const subjects = rsSubjectsFor(resultClass);
+  const rows = rsClassStudents();
+  const saved = rows.filter(st => rsEntry(st.id));
+  const published = saved.filter(st => rsEntry(st.id).publishedAt);
+  const opt = (v, label, cur) =>
+    `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
+  body.innerHTML = `
+    <h3>ফলাফল</h3>
+    <div class="form-card rs-tools">
+      <div class="form-grid">
+        <div><label>শ্রেণী</label>
+          <select id="rsClass" onchange="rsClassChange(this.value)">
+            ${classes.length ? classes.map(x => opt(x.value,
+              x.division && x.division !== x.value
+                ? x.value + ' · ' + x.division : x.value, resultClass)).join('')
+              : '<option value="">শ্রেণী নেই</option>'}
+          </select></div>
+        <div><label>পরীক্ষা (সিলেবাস থেকে)</label>
+          <select id="rsExam" onchange="rsExamChange(this.value)">
+            ${exams.map(e => opt(e, e, resultExam)).join('')}
+          </select></div>
+      </div>
+      <p class="rs-subjects"><b>বিষয় (সিলেবাস থেকে):</b>
+        ${subjects.length ? subjects.map(s =>
+          `<span class="tag">${esc(s)}</span>`).join(' ')
+          : 'বিষয় নেই'}</p>
+      <div class="rs-publish-row">
+        <span class="meta">${rsBn(rows.length)} জন ছাত্র ·
+          ${rsBn(saved.length)} জনের ফলাফল সেভ ·
+          ${rsBn(published.length)} জন পাবলিশ</span>
+        <button class="btn rs-publish" type="button"
+          ${saved.length ? '' : 'disabled'}
+          onclick="rsPublish()">পাবলিশ করুন</button>
+      </div>
+    </div>
+    ${rows.length ? `<div class="rs-table-wrap"><table class="rs-table">
+      <thead><tr><th>ছাত্রের নাম</th><th>দাখেলা</th>
+        <th>ফলাফল যোগ করুন</th></tr></thead>
+      <tbody>${rows.map(st => {
+        const entry = rsEntry(st.id);
+        return `<tr>
+          <td class="rs-name"><b>${esc(st.name || '')}</b>
+            ${entry ? `<small>${entry.publishedAt
+              ? 'পাবলিশ হয়েছে' : 'সেভ আছে, পাবলিশ হয়নি'}</small>` : ''}</td>
+          <td class="rs-dakhila">${esc(st.dakhila || '—')}</td>
+          <td><button class="btn small ${entry ? 'ghost' : ''}" type="button"
+            onclick="rsOpenPopup('${idArg(st.id)}')">
+            ${entry ? 'ফলাফল এডিট করুন' : 'ফলাফল যোগ করুন'}</button></td>
+        </tr>`;
+      }).join('')}</tbody></table></div>`
+      : '<div class="empty">এই শ্রেণীতে ভর্তি হওয়া ছাত্র নেই।</div>'}
+    <div id="rsPopup"></div>`;
+  if (resultPopupStudentId) rsRenderPopup();
+}
+
+function rsClassChange(v) { resultClass = v; drawAdminResult(); }
+function rsExamChange(v) { resultExam = v; drawAdminResult(); }
+
+// Popup: write this student's result (subject marks from the
+// syllabus + optional written result), then সেভ করুন.
+function rsOpenPopup(id) {
+  if (!rsStudents().some(st => st.id === id)) return;
+  resultPopupStudentId = id;
+  rsRenderPopup();
+  const first = document.querySelector('#rsPopup input, #rsPopup textarea');
+  if (first) first.focus();
+}
+function rsClosePopup() {
+  resultPopupStudentId = null;
+  const box = document.getElementById('rsPopup');
+  if (box) box.innerHTML = '';
+  document.body.classList.remove('rs-pop-open');
+}
+function rsRenderPopup() {
+  const box = document.getElementById('rsPopup');
+  const st = rsStudents().find(s => s.id === resultPopupStudentId);
+  if (!box || !st) return;
+  const entry = rsEntry(st.id) || { marks: {}, text: '' };
+  const subjects = rsSubjectsFor(resultClass);
+  document.body.classList.add('rs-pop-open');
+  box.innerHTML = `
+  <div class="rs-pop-back" onclick="if(event.target===this)rsClosePopup()">
+    <div class="rs-pop" role="dialog" aria-modal="true"
+      aria-label="ফলাফল যোগ করুন">
+      <div class="rs-pop-head">
+        <div><h3>${esc(st.name || '')}</h3>
+          <p>দাখেলা: ${esc(st.dakhila || '—')} · ${esc(resultClass)}
+            · ${esc(resultExam)}</p></div>
+        <button class="rs-pop-close" type="button" aria-label="বন্ধ করুন"
+          onclick="rsClosePopup()">✕</button>
+      </div>
+      <div class="rs-pop-body">
+        ${subjects.map((s, i) => `
+          <div class="rs-mark-row">
+            <label for="rsMark${i}">${esc(s)}</label>
+            <input id="rsMark${i}" data-subject="${esc(s)}"
+              inputmode="decimal" placeholder="নম্বর"
+              value="${esc(entry.marks && entry.marks[s] != null
+                ? entry.marks[s] : '')}">
+          </div>`).join('')}
+        <label for="rsText">ফলাফল লিখুন (ঐচ্ছিক)</label>
+        <textarea id="rsText" rows="3"
+          placeholder="যেমন: মুমতাজ, মেধাক্রম ১">${esc(entry.text || '')}</textarea>
+        <p class="meta">সেভ করলে ফলাফল জমা থাকবে।
+          পাবলিশ করুন চাপলেই অভিভাবক দেখতে পাবে।</p>
+      </div>
+      <div class="rs-pop-actions">
+        <button class="btn ghost" type="button"
+          onclick="rsClosePopup()">বন্ধ করুন</button>
+        <button class="btn" type="button"
+          onclick="rsSavePopup()">সেভ করুন</button>
+      </div>
+    </div>
+  </div>`;
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && resultPopupStudentId) rsClosePopup();
+});
+
+function rsSummary(entry) {
+  const parts = [entry.exam];
+  const marks = Object.entries(entry.marks || {})
+    .filter(([, v]) => rsNum(v) !== null);
+  if (marks.length) {
+    const total = marks.reduce((a, [, v]) => a + rsNum(v), 0);
+    parts.push(marks.map(([s, v]) => s + ' ' + rsBn(v)).join(', '));
+    parts.push('মোট ' + rsBn(total) +
+      ' · গড় ' + rsBn((total / marks.length).toFixed(2)));
+  }
+  if (entry.text) parts.push(entry.text);
+  return parts.filter(Boolean).join(' — ');
+}
+
+async function rsSavePopup() {
+  const st = rsStudents().find(s => s.id === resultPopupStudentId);
+  if (!st) return;
+  const marks = {};
+  document.querySelectorAll('#rsPopup [data-subject]').forEach(input => {
+    const v = input.value.trim();
+    if (v !== '') marks[input.dataset.subject] = v;
   });
+  const text = (document.getElementById('rsText') || {}).value || '';
+  if (!Object.keys(marks).length && !text.trim()) {
+    toast('নম্বর বা ফলাফল লিখুন');
+    return;
+  }
+  const key = rsKey(st.id);
+  const old = rsData().entries[key] || {};
+  rsData().entries[key] = {
+    studentId: st.id, className: resultClass, exam: resultExam,
+    marks, text: text.trim(), savedAt: new Date().toISOString(),
+    publishedAt: old.publishedAt || ''
+  };
+  // A changed result must be published again to reach guardians.
+  if (old.publishedAt &&
+      rsSummary(old) !== rsSummary(rsData().entries[key]))
+    rsData().entries[key].publishedAt = '';
+  try {
+    const r = saveDB(db);
+    if (r) await r;
+  } catch (e) {
+    console.warn('result save failed', e);
+    toast('সেভ হয়নি, আবার চেষ্টা করুন');
+    return;
+  }
+  rsClosePopup();
+  drawAdminResult();
+  toast('ফলাফল সেভ হয়েছে ✔');
 }
 
-function rmFindStudent(id) {
-  const st = db.students.find(s => s.id === id);
-  const frame = document.getElementById('rmFrame');
-  if (!st || !frame || !rmFrameReady) return;
-  frame.contentWindow.postMessage(
-    { jamiyaFind: String(st.dakhila || '') }, location.origin);
+// Publish: saved results of this class + exam go onto the student
+// records, so guardians see them on their ফলাফল page.
+async function rsPublish() {
+  const rows = rsClassStudents().filter(st => rsEntry(st.id));
+  if (!rows.length) { toast('আগে ফলাফল সেভ করুন'); return; }
+  const missing = rsClassStudents().length - rows.length;
+  if (!confirm(resultClass + ' · ' + resultExam + '\n' +
+      rsBn(rows.length) + ' জনের ফলাফল পাবলিশ হবে' +
+      (missing > 0 ? ' (' + rsBn(missing) + ' জনের ফলাফল এখনো সেভ হয়নি)' : '') +
+      '। পাবলিশ করবেন?')) return;
+  const now = new Date().toISOString();
+  for (const st of rows) {
+    const entry = rsEntry(st.id);
+    st.result = rsSummary(entry);
+    entry.publishedAt = now;
+  }
+  try {
+    const r = saveDB(db);
+    if (r) await r;
+  } catch (e) {
+    console.warn('result publish failed', e);
+    toast('পাবলিশ হয়নি, আবার চেষ্টা করুন');
+    return;
+  }
+  drawAdminResult();
+  toast('ফলাফল পাবলিশ হয়েছে ✔');
 }
 
-// Student More-info -> ফলাফল: open the page at that student's row.
+// Student More-info -> ফলাফল: open this page at that student's class.
 function openStudentResult(id) {
-  if (!db.students.some(s => s.id === id)) return;
+  const st = rsStudents().find(s => s.id === id);
+  if (!st) return;
   resultStudentId = id;
+  resultClass = rsClassOf(st);
   openTab('result');
-  setTimeout(() => rmFindStudent(id), 350);
+  drawAdminResult();
+  resultStudentId = null;
 }
