@@ -590,18 +590,16 @@ p,li,dd,td,th{overflow-wrap:anywhere}
 .st-table .st-dakhila-no{font-size:16px;letter-spacing:1px}
 .st-pop-quick{grid-template-columns:repeat(5,1fr)}
 @media(max-width:560px){.st-pop-quick{grid-template-columns:1fr 1fr}}
-.st-print-tools{margin-top:12px;border-top:1px solid #e7f0ea;padding-top:12px}
-.st-print-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-.st-print-head b{font-size:15.5px;color:#14532d}
-.st-print-head span{font-size:13.5px;color:#3d5548}
-.st-print-fields{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.st-print-row{margin-top:14px}
+.st-print-btn{width:100%;min-height:52px;font-size:16px}
+.st-print-pop-body{padding:2px 18px 0}
+.st-print-fields{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .st-print-field{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;
   border:1.5px solid #cfe3d6;border-radius:999px;background:#f7fbf8;color:#111;
   font-size:14px;font-weight:700;line-height:1.4;cursor:pointer;
   -webkit-tap-highlight-color:transparent}
 .st-print-field:has(input:checked){background:#dcefe2;border-color:#1b6b45;color:#14532d}
 .st-print-field input{width:18px;height:18px;min-height:18px;accent-color:#1b6b45;margin:0}
-@media(min-width:641px){.st-tools .st-print-tools{grid-column:1/-1}}
 #studentPrintArea{display:none}
 @media print{
   @page{size:A4;margin:12mm}

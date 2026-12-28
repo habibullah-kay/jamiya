@@ -4,7 +4,10 @@
 // the jamat. "মোর ইনফো" opens a popup with the student's full
 // details, neatly grouped in sections. In the admin panel the
 // filtered list (with chosen fields) and a single student's full
-// details can be printed. Filter state survives admin re-renders.
+// details can be printed. The list print button sits below the
+// table; it opens a popup to choose which information to print,
+// and the popup's own print button opens the print dialog.
+// Filter state survives admin re-renders.
 let stFilter = { q: '', section: '', jamat: '' };
 let stIsAdmin = false;
 let stPopupId = null;
@@ -84,9 +87,11 @@ function studentTableHTML(admin) {
         <span id="stCount"></span>
         <button class="btn small ghost" type="button" onclick="stClearFilter()">ফিল্টার মুছুন</button>
       </div>
-      ${admin ? stPrintToolsHTML() : ''}
     </div>
-    <div id="stTableBox"></div>`;
+    <div id="stTableBox"></div>
+    ${admin ? `<div class="st-print-row">
+      <button class="btn st-print-btn" type="button" onclick="openPrintPopup()">প্রিন্ট করুন</button>
+    </div>` : ''}`;
 }
 
 function stSearchInput(v) { stFilter.q = v; drawStudentRows(); }
@@ -273,9 +278,11 @@ function closeStudentInfo() {
 }
 
 // ---- Print (admin panel only) ----
-// The admin filters the table, ticks which information to include,
-// then prints only the filtered students. A single student's full
-// details print from the "মোর ইনফো" popup.
+// The "প্রিন্ট করুন" button below the name list opens a popup where
+// the admin ticks which information to include; the popup's own
+// "প্রিন্ট করুন" button then opens the print dialog for the filtered
+// students only. A single student's full details print from the
+// "মোর ইনফো" popup.
 const ST_PRINT_FIELDS = [
   ['dakhila', 'দাখেলা'], ['name', 'নাম'], ['nameEn', 'ইংরেজি নাম'],
   ['father', 'পিতার নাম'], ['mother', 'মাতার নাম'], ['phone', 'ফোন নাম্বার'],
@@ -285,19 +292,55 @@ const ST_PRINT_FIELDS = [
 ];
 let stPrintFields = new Set(['dakhila', 'name', 'father', 'phone', 'jamat']);
 
-function stPrintToolsHTML() {
-  return `<div class="st-print-tools">
-      <div class="st-print-head"><b>প্রিন্টের তথ্য বাছাই করুন</b>
-        <span>ফিল্টার করা ছাত্ররাই প্রিন্ট হবে</span></div>
+let stPrintPopOpen = false;
+function ensurePrintPopup() {
+  let pop = document.getElementById('studentPrintPopup');
+  if (pop) return pop;
+  pop = document.createElement('div');
+  pop.id = 'studentPrintPopup';
+  pop.className = 'st-pop-back hidden';
+  pop.innerHTML = '<div class="st-pop" role="dialog" aria-modal="true"'
+    + ' aria-label="প্রিন্টের তথ্য বাছাই করুন"></div>';
+  pop.addEventListener('click', e => { if (e.target === pop) closePrintPopup(); });
+  document.body.appendChild(pop);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && stPrintPopOpen) closePrintPopup();
+  });
+  return pop;
+}
+function openPrintPopup() {
+  const rows = filteredStudents();
+  if (!rows.length) { toast('এই ফিল্টারে কোনো ছাত্র নেই, প্রিন্ট হবে না'); return; }
+  const pop = ensurePrintPopup();
+  pop.querySelector('.st-pop').innerHTML = `<div class="st-pop-head">
+      <div class="st-pop-title">
+        <h3>প্রিন্টের তথ্য বাছাই করুন</h3>
+        <p>ফিল্টার করা ${stBn(rows.length)} জন ছাত্র প্রিন্ট হবে</p>
+      </div>
+      <button class="st-pop-close" type="button" aria-label="বন্ধ করুন"
+        onclick="closePrintPopup()">✕</button>
+    </div>
+    <div class="st-print-pop-body">
       <div class="st-print-fields">${ST_PRINT_FIELDS.map(([key, label]) =>
         `<label class="st-print-field"><input type="checkbox" value="${key}"
           ${stPrintFields.has(key) ? 'checked' : ''}
           onchange="stPrintFieldChange('${key}', this.checked)">${label}</label>`).join('')}
       </div>
-      <div class="row">
-        <button class="btn small" type="button" onclick="printStudentList()">তালিকা প্রিন্ট করুন</button>
-      </div>
+    </div>
+    <div class="st-pop-actions">
+      <button class="btn" type="button" onclick="printStudentList()">প্রিন্ট করুন</button>
+      <button class="btn ghost" type="button" onclick="closePrintPopup()">বন্ধ করুন</button>
     </div>`;
+  stPrintPopOpen = true;
+  pop.classList.remove('hidden');
+  document.body.classList.add('st-pop-open');
+  pop.querySelector('.st-pop').scrollTop = 0;
+}
+function closePrintPopup() {
+  stPrintPopOpen = false;
+  const pop = document.getElementById('studentPrintPopup');
+  if (pop) pop.classList.add('hidden');
+  if (!stPopupId) document.body.classList.remove('st-pop-open');
 }
 function stPrintFieldChange(key, on) {
   if (on) stPrintFields.add(key); else stPrintFields.delete(key);
@@ -424,6 +467,7 @@ function printStudentList() {
   if (!rows.length) { toast('এই ফিল্টারে কোনো ছাত্র নেই, প্রিন্ট হবে না'); return; }
   const fields = ST_PRINT_FIELDS.filter(([key]) => stPrintFields.has(key));
   if (!fields.length) { toast('প্রিন্টের জন্য কমপক্ষে একটা তথ্য বাছাই করুন'); return; }
+  closePrintPopup();
   runStudentPrint(studentPrintListHTML(rows, fields), fields.length > 5);
 }
 function printStudentProfile(id) {
