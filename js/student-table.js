@@ -237,6 +237,8 @@ function studentPopupHTML(st) {
       ${stIsAdmin ? `<button class="btn small" type="button"
           onclick="closeStudentInfo();openStudentFee('${idArg(st.id)}')">বেতন দেখুন</button>
         <button class="btn small ghost" type="button"
+          onclick="closeStudentInfo();openStudentResult('${idArg(st.id)}')">ফলাফল</button>
+        <button class="btn small ghost" type="button"
           onclick="printStudentProfile('${idArg(st.id)}')">প্রিন্ট করুন</button>
         <button class="btn small ghost" type="button"
           onclick="closeStudentInfo();startEditRecord('student','${idArg(st.id)}')">সব তথ্য এডিট</button>

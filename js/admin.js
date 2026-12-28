@@ -14,11 +14,12 @@ document.getElementById('who').textContent = me ? me.name : '';
 const tabs = document.getElementById('tabs');
 function openTab(name) {
   tabs.querySelectorAll('button[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
-  for (const t of ['dash', 'apps', 'students', 'fee', 'txn', 'accounts', 'content'])
+  for (const t of ['dash', 'apps', 'students', 'fee', 'result', 'txn', 'accounts', 'content'])
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
   if (name === 'txn' && txnRows === null && !txnLoading) loadTransactions();
   if (name === 'fee' && typeof loadAdminFees === 'function'
       && feeRows === null && !feeLoading) loadAdminFees();
+  if (name === 'result' && typeof drawAdminResult === 'function') drawAdminResult();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 const menuBtn = document.getElementById('menuBtn');
@@ -470,6 +471,8 @@ function render() {
   // left alone so its manual-fee form is not reset mid-typing.
   if (typeof drawAdminFee === 'function' && feeRows !== null && !feeStudentId)
     drawAdminFee();
+  if (typeof drawAdminResult === 'function' && !resultStudentId)
+    drawAdminResult();
   initEditForm();
 }
 

@@ -179,3 +179,4 @@ body.admin-page{background:#f7fbf8;color:#111;font-family:'Tiro Bangla',serif;li
 @media(max-width:420px){
   .fee-student-side .tag{white-space:normal;text-align:center}
 }
+.result-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;color:#111}
