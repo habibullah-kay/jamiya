@@ -448,10 +448,28 @@ async function syncFromServer() {
     }
     if (s && s.token) rememberState(merged, state._version);
     delete merged._version;
-    const before = JSON.stringify(cur), after = JSON.stringify(merged);
-    if (before === after) return;
+    // Compare like with like: loadDB() always re-adds resultMgmt:{} to
+    // cur, while merged has it deleted for non-admins above. Comparing
+    // them raw differed on EVERY sync, so the page reloaded forever —
+    // on the admin/teacher login pages each reload killed the focus,
+    // so the phone keyboard never stayed open. Strip it from both
+    // sides of the comparison (cacheDB still never stores marks for
+    // non-admins).
+    const forCompare = obj => {
+      const copy = { ...obj };
+      if (!s || s.role !== 'admin') delete copy.resultMgmt;
+      return JSON.stringify(copy);
+    };
+    if (forCompare(cur) === forCompare(merged)) return;
     cacheDB(merged);
-    if (!/admission\.html|login\.html/.test(location.pathname)) location.reload();
+    // Never reload a login/form page, and never reload while the user
+    // is typing: a reload drops focus and closes the phone keyboard.
+    // The fresh data is already cached for the next page.
+    const ae = typeof document !== 'undefined' && document.activeElement;
+    const typing = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName || '');
+    const formPage = /(^|\/)(adminj|shikkhokj)(\/|$)|login\.html|password-change\.html|admission\.html/
+      .test(location.pathname);
+    if (!formPage && !typing) location.reload();
   } catch (e) { console.warn('server sync failed', e); }
 }
 if (typeof window !== 'undefined')
