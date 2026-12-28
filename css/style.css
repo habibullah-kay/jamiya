@@ -644,3 +644,9 @@ p,li,dd,td,th{overflow-wrap:anywhere}
   #studentPrintArea .st-detail-row dt,#studentPrintArea .st-detail-row dd{font-size:13.5px}
   #studentPrintArea a{color:#111;text-decoration:none}
 }
+
+/* Login fields must receive the tap and open the phone keyboard. */
+#form label{cursor:text}
+#form input:not([type="checkbox"]){position:relative;z-index:1;pointer-events:auto;
+  -webkit-user-select:text;user-select:text;touch-action:manipulation;
+  -webkit-appearance:none;appearance:none;line-height:1.4}

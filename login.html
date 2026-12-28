@@ -5,14 +5,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261228-responsive"></head>
+<link rel="stylesheet" href="css/style.css?v=20261228-login-keyboard"></head>
 <body>
 <header><h1 id="title">লগইন</h1><div class="addr">জামিয়া কুরআনিয়া ইমদাদিয়া</div>
 </header>
 <main class="wrap" style="max-width:440px">
 <form id="form">
-  <label>ইউজার আইডি</label><input name="username" required autocomplete="username">
-  <label>পাসওয়ার্ড</label><input name="password" type="password" required autocomplete="current-password">
+  <label for="username">ইউজার আইডি</label><input id="username" name="username" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="next">
+  <label for="password">পাসওয়ার্ড</label><input id="password" name="password" type="password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="go">
   <p class="row"><button class="btn" type="submit">লগইন</button>
   <a class="btn ghost" href="index.html">হোম</a></p>
   <p class="note" id="err" style="color:#b42318;text-align:left"></p>
