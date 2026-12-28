@@ -1,14 +1,17 @@
 // Student list as a filtered table (admin + teacher panels).
 // Columns: দাখেলা | নাম | পিতার নাম | ফোন নাম্বার | মোর ইনফো.
-// "মোর ইনফো" opens a popup with the student's full details, neatly
-// grouped in sections. Filter state survives admin re-renders.
+// দাখেলা is the student's four-digit unique ID (see store.js), not
+// the jamat. "মোর ইনফো" opens a popup with the student's full
+// details, neatly grouped in sections. In the admin panel the
+// filtered list (with chosen fields) and a single student's full
+// details can be printed. Filter state survives admin re-renders.
 let stFilter = { q: '', section: '', jamat: '' };
 let stIsAdmin = false;
 let stPopupId = null;
 
 const stBn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 const stDigits = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
-const dakhilaOf = st => st.jamat || st.className || '—';
+const dakhilaOf = st => normalizeDakhilaValue(st && st.dakhila) || '—';
 
 function studentSectionOrder() {
   const names = (db.sections || []).map(s => s.name).filter(Boolean);
@@ -39,6 +42,8 @@ function sortedStudents() {
     rank(a) - rank(b)
     || jamatRank.get((a.className || '') + '|' + (a.jamat || ''))
        - jamatRank.get((b.className || '') + '|' + (b.jamat || ''))
+    || (Number(normalizeDakhilaValue(a.dakhila)) || 10000)
+       - (Number(normalizeDakhilaValue(b.dakhila)) || 10000)
     || String(a.name || '').localeCompare(String(b.name || ''), 'bn', { numeric: true }));
 }
 function filteredStudents() {
@@ -47,7 +52,7 @@ function filteredStudents() {
     if (stFilter.section && st.className !== stFilter.section) return false;
     if (stFilter.jamat && st.jamat !== stFilter.jamat) return false;
     if (!q) return true;
-    return [st.name, st.nameEn, st.father, st.mother, st.guardian,
+    return [st.dakhila, st.name, st.nameEn, st.father, st.mother, st.guardian,
       st.phone, st.fatherPhone, st.motherPhone, st.className,
       st.jamat, st.birthReg]
       .some(v => stDigits(v).toLowerCase().includes(q));
@@ -63,7 +68,7 @@ function studentTableHTML(admin) {
   const opt = (v, label, cur) =>
     `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
   return `<div class="st-tools">
-      <input id="stSearch" type="search" placeholder="নাম, পিতার নাম বা ফোন নম্বর খুঁজুন"
+      <input id="stSearch" type="search" placeholder="দাখেলা, নাম, পিতার নাম বা ফোন নম্বর খুঁজুন"
         value="${esc(stFilter.q)}" oninput="stSearchInput(this.value)">
       <div class="st-filter-row">
         <select id="stSection" aria-label="বিভাগ অনুযায়ী ফিল্টার" onchange="stSectionChange(this.value)">
@@ -79,6 +84,7 @@ function studentTableHTML(admin) {
         <span id="stCount"></span>
         <button class="btn small ghost" type="button" onclick="stClearFilter()">ফিল্টার মুছুন</button>
       </div>
+      ${admin ? stPrintToolsHTML() : ''}
     </div>
     <div id="stTableBox"></div>`;
 }
@@ -126,8 +132,8 @@ function drawStudentRows() {
     }
     const phone = st.phone || st.fatherPhone || '';
     return head + `<tr>
-      <td class="st-dakhila"><b>${esc(dakhilaOf(st))}</b>${st.jamat && st.className
-        ? `<small>${esc(st.className)}</small>` : ''}</td>
+      <td class="st-dakhila"><b class="st-dakhila-no">${esc(dakhilaOf(st))}</b>${st.jamat || st.className
+        ? `<small>${esc([st.jamat, st.className].filter(Boolean).join(' · '))}</small>` : ''}</td>
       <td class="st-name">${esc(st.name || '—')}</td>
       <td>${esc(st.father || '—')}</td>
       <td class="st-phone">${phone
@@ -175,21 +181,23 @@ function studentPopupHTML(st) {
         <h3>${esc(st.name || 'ছাত্র')}</h3>
         ${st.nameEn ? `<p>${esc(st.nameEn)}</p>` : ''}
         <p class="st-pop-tags"><span class="tag">${esc(st.status || 'ভর্তি সম্পন্ন')}</span>
-        <span class="tag gold">দাখেলা: ${esc(dakhilaOf(st))}</span></p>
+        <span class="tag gold">দাখেলা (আইডি): ${esc(dakhilaOf(st))}</span></p>
       </div>
       <button class="st-pop-close" type="button" aria-label="বন্ধ করুন"
         onclick="closeStudentInfo()">✕</button>
     </div>
     <div class="st-pop-quick">
-      <div><small>দাখেলা (জামাত)</small><b>${esc(dakhilaOf(st))}</b></div>
+      <div><small>দাখেলা (আইডি)</small><b>${esc(dakhilaOf(st))}</b></div>
+      <div><small>জামাত</small><b>${esc(st.jamat || '—')}</b></div>
       <div><small>বিভাগ</small><b>${esc(st.className || '—')}</b></div>
       <div><small>ধার্য বেতন</small><b>${esc(fee || '—')}</b></div>
       <div><small>ফোন</small><b>${st.phone
         ? `<a href="tel:${esc(stDigits(st.phone))}">${esc(st.phone)}</a>` : '—'}</b></div>
     </div>
     ${stSection('দাখেলা ও পড়াশোনা', [
+      stRow('দাখেলা (চার সংখ্যার ইউনিক আইডি)', dakhilaOf(st)),
       stRow('বিভাগ', st.className),
-      stRow('জামাত (দাখেলা)', st.jamat),
+      stRow('জামাত', st.jamat),
       stRow('অবস্থা', st.status),
       stRow('ধার্য বেতন', fee),
       stRow('পরীক্ষার ফলাফল', st.result),
@@ -223,6 +231,8 @@ function studentPopupHTML(st) {
     ${st.note ? stSection('নোট', [stRow('নোট', st.note)]) : ''}
     <div class="st-pop-actions">
       ${stIsAdmin ? `<button class="btn small" type="button"
+          onclick="printStudentProfile('${idArg(st.id)}')">প্রিন্ট করুন</button>
+        <button class="btn small ghost" type="button"
           onclick="closeStudentInfo();startEditRecord('student','${idArg(st.id)}')">সব তথ্য এডিট</button>
         <button class="btn small ghost" type="button"
           onclick="closeStudentInfo();linkGuardian('${idArg(st.id)}')">অভিভাবক যুক্ত করুন</button>
@@ -260,4 +270,164 @@ function closeStudentInfo() {
   const pop = document.getElementById('studentPopup');
   if (pop) pop.classList.add('hidden');
   document.body.classList.remove('st-pop-open');
+}
+
+// ---- Print (admin panel only) ----
+// The admin filters the table, ticks which information to include,
+// then prints only the filtered students. A single student's full
+// details print from the "মোর ইনফো" popup.
+const ST_PRINT_FIELDS = [
+  ['dakhila', 'দাখেলা'], ['name', 'নাম'], ['nameEn', 'ইংরেজি নাম'],
+  ['father', 'পিতার নাম'], ['mother', 'মাতার নাম'], ['phone', 'ফোন নাম্বার'],
+  ['className', 'বিভাগ'], ['jamat', 'জামাত'], ['monthlyFee', 'ধার্য বেতন'],
+  ['dob', 'জন্মতারিখ'], ['blood', 'রক্তের গ্রুপ'], ['guardian', 'অভিভাবক'],
+  ['address', 'বর্তমান ঠিকানা'], ['result', 'ফলাফল'], ['status', 'অবস্থা']
+];
+let stPrintFields = new Set(['dakhila', 'name', 'father', 'phone', 'jamat']);
+
+function stPrintToolsHTML() {
+  return `<div class="st-print-tools">
+      <div class="st-print-head"><b>প্রিন্টের তথ্য বাছাই করুন</b>
+        <span>ফিল্টার করা ছাত্ররাই প্রিন্ট হবে</span></div>
+      <div class="st-print-fields">${ST_PRINT_FIELDS.map(([key, label]) =>
+        `<label class="st-print-field"><input type="checkbox" value="${key}"
+          ${stPrintFields.has(key) ? 'checked' : ''}
+          onchange="stPrintFieldChange('${key}', this.checked)">${label}</label>`).join('')}
+      </div>
+      <div class="row">
+        <button class="btn small" type="button" onclick="printStudentList()">তালিকা প্রিন্ট করুন</button>
+      </div>
+    </div>`;
+}
+function stPrintFieldChange(key, on) {
+  if (on) stPrintFields.add(key); else stPrintFields.delete(key);
+}
+function stPrintValue(st, key) {
+  if (key === 'dakhila') return dakhilaOf(st);
+  if (key === 'phone') return st.phone || st.fatherPhone || '';
+  if (key === 'address') return st.presentAddress || st.address || '';
+  if (key === 'monthlyFee') {
+    const v = Number(st.monthlyFee);
+    return v > 0 ? '৳' + v.toLocaleString('bn-BD', { maximumFractionDigits: 2 }) : '';
+  }
+  return st[key] || '';
+}
+function stPrintHeader(title, meta) {
+  const s = db.settings || {};
+  return `<div class="print-head">
+      <h1>${esc(s.name || 'জামিয়া কুরআনিয়া ইমদাদিয়া')}</h1>
+      <p>${esc(s.address || '')}${s.phone ? ' · দফতর: ' + esc(s.phone) : ''}</p>
+      <h2>${esc(title)}</h2>
+      <p class="print-meta">${esc(meta)}</p>
+    </div>`;
+}
+function stPrintMeta(count) {
+  const bits = [];
+  if (stFilter.section) bits.push('বিভাগ: ' + stFilter.section);
+  if (stFilter.jamat) bits.push('জামাত: ' + stFilter.jamat);
+  if (stFilter.q.trim()) bits.push('খোঁজা: ' + stFilter.q.trim());
+  if (!bits.length) bits.push('সব ছাত্র');
+  const date = new Date().toLocaleDateString('bn-BD',
+    { day: 'numeric', month: 'long', year: 'numeric' });
+  return bits.join(' · ') + ' · মোট ' + stBn(count) + ' জন · তারিখ: ' + date;
+}
+function studentPrintListHTML(rows, fields) {
+  let lastGroup = '';
+  const body = rows.map((st, i) => {
+    const group = (st.className || 'বিভাগ নেই') + '|' + (st.jamat || '');
+    let head = '';
+    if (group !== lastGroup) {
+      lastGroup = group;
+      const n = rows.filter(x =>
+        (x.className || 'বিভাগ নেই') + '|' + (x.jamat || '') === group).length;
+      head = `<tr class="print-group"><td colspan="${fields.length + 1}">`
+        + `${esc(st.className || 'বিভাগ নেই')}${st.jamat ? ' · জামাত: ' + esc(st.jamat) : ''}`
+        + ` — ${stBn(n)} জন</td></tr>`;
+    }
+    return head + `<tr><td class="print-serial">${stBn(i + 1)}</td>`
+      + fields.map(([key]) =>
+        `<td${key === 'dakhila' ? ' class="print-dakhila"' : ''}>${esc(stPrintValue(st, key) || '—')}</td>`).join('')
+      + '</tr>';
+  }).join('');
+  return stPrintHeader('ছাত্র তালিকা', stPrintMeta(rows.length))
+    + `<table class="print-table"><thead><tr><th>ক্রমিক</th>`
+    + fields.map(([, label]) => `<th>${esc(label)}</th>`).join('')
+    + `</tr></thead><tbody>${body}</tbody></table>`;
+}
+function studentProfilePrintHTML(st) {
+  const fee = stPrintValue(st, 'monthlyFee');
+  const initial = esc(String(st.name || 'ছ').trim().charAt(0) || 'ছ');
+  return stPrintHeader('ছাত্রের তথ্য', 'দাখেলা (আইডি): ' + dakhilaOf(st)
+      + ' · তারিখ: ' + new Date().toLocaleDateString('bn-BD',
+        { day: 'numeric', month: 'long', year: 'numeric' }))
+    + `<div class="print-profile-head">
+        ${st.photo ? `<img class="print-profile-photo" src="${esc(st.photo)}" alt="ছাত্রের ছবি">`
+          : `<span class="print-profile-photo print-profile-initial">${initial}</span>`}
+        <div><h3>${esc(st.name || 'ছাত্র')}</h3>
+        ${st.nameEn ? `<p>${esc(st.nameEn)}</p>` : ''}
+        <p><b>দাখেলা (আইডি): ${esc(dakhilaOf(st))}</b>`
+        + `${st.jamat ? ' · জামাত: ' + esc(st.jamat) : ''}`
+        + `${st.className ? ' · ' + esc(st.className) : ''}</p></div>
+      </div>`
+    + stSection('দাখেলা ও পড়াশোনা', [
+      stRow('দাখেলা (চার সংখ্যার ইউনিক আইডি)', dakhilaOf(st)),
+      stRow('বিভাগ', st.className),
+      stRow('জামাত', st.jamat),
+      stRow('অবস্থা', st.status),
+      stRow('ধার্য বেতন', fee ? fee + ' / মাস' : ''),
+      stRow('পরীক্ষার ফলাফল', st.result),
+      stRow('ছাত্রের আপডেট', st.update)
+    ])
+    + stSection('ব্যক্তিগত তথ্য', [
+      stRow('নাম (বাংলায়)', st.name),
+      stRow('নাম (ইংরেজিতে)', st.nameEn),
+      stRow('জন্মতারিখ', st.dob),
+      stRow('জন্ম নিবন্ধন নম্বর', st.birthReg),
+      stRow('রক্তের গ্রুপ', st.blood)
+    ])
+    + stSection('পিতা-মাতা ও অভিভাবক', [
+      stRow('পিতার নাম', st.father),
+      stRow('পিতার ফোন নাম্বার', st.fatherPhone),
+      stRow('মাতার নাম', st.mother),
+      stRow('মাতার ফোন নাম্বার', st.motherPhone),
+      stRow('অভিভাবকের নাম', st.guardian),
+      stRow('অভিভাবকের সম্পর্ক', st.relation),
+      stRow('যোগাযোগের ফোন নাম্বার', st.phone)
+    ])
+    + stSection('ঠিকানা', [
+      stRow('বর্তমান ঠিকানা', stAddress(st, 'present')),
+      stRow('স্থায়ী ঠিকানা', stAddress(st, 'permanent'))
+    ])
+    + stSection('পূর্ব শিক্ষা', [
+      stRow('আগের মাদ্রাসা / প্রতিষ্ঠান', st.prev),
+      stRow('আগের শ্রেণী', st.prevClass)
+    ])
+    + (st.note ? stSection('নোট', [stRow('নোট', st.note)]) : '');
+}
+function runStudentPrint(html, landscape) {
+  let area = document.getElementById('studentPrintArea');
+  if (!area) {
+    area = document.createElement('div');
+    area.id = 'studentPrintArea';
+    document.body.appendChild(area);
+  }
+  area.className = landscape ? 'print-landscape' : 'print-portrait';
+  area.innerHTML = html;
+  document.body.classList.add('printing-students');
+  const done = () => document.body.classList.remove('printing-students');
+  window.addEventListener('afterprint', done, { once: true });
+  window.print();
+  setTimeout(done, 60000); // safety net if afterprint never fires
+}
+function printStudentList() {
+  const rows = filteredStudents();
+  if (!rows.length) { toast('এই ফিল্টারে কোনো ছাত্র নেই, প্রিন্ট হবে না'); return; }
+  const fields = ST_PRINT_FIELDS.filter(([key]) => stPrintFields.has(key));
+  if (!fields.length) { toast('প্রিন্টের জন্য কমপক্ষে একটা তথ্য বাছাই করুন'); return; }
+  runStudentPrint(studentPrintListHTML(rows, fields), fields.length > 5);
+}
+function printStudentProfile(id) {
+  const st = db.students.find(x => x.id === id);
+  if (!st) return;
+  runStudentPrint(studentProfilePrintHTML(st), false);
 }

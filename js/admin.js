@@ -1,5 +1,14 @@
 let db = loadDB();
 const me = session();
+// Students saved before দাখেলা existed were auto-assigned their
+// four-digit unique ID on load; save once so it is stored on the server.
+if (me && me.role === 'admin'
+    && localStorage.getItem(DAKHILA_PENDING_KEY)) {
+  const r = saveDB(db);
+  if (r) r.then(() => localStorage.removeItem(DAKHILA_PENDING_KEY))
+    .catch(e => console.warn('dakhila save failed', e));
+  else localStorage.removeItem(DAKHILA_PENDING_KEY);
+}
 document.getElementById('who').textContent = me ? me.name : '';
 
 const tabs = document.getElementById('tabs');
@@ -467,7 +476,9 @@ function approve(id) {
   const monthlyFee = feeEl ? Number(feeEl.value) : 0;
   if (!jamat) { toast('জামাতের নাম লিখুন'); if (jamatEl) jamatEl.focus(); return; }
   if (!(monthlyFee > 0)) { toast('ধার্য বেতন লিখুন'); if (feeEl) feeEl.focus(); return; }
-  const st = { id: uid('st'), applicationId: a.id, name: a.name, nameEn: a.nameEn || '', className: a.className,
+  const dakhila = nextDakhila(db.students);
+  if (!dakhila) { toast('দাখেলা শেষ — চার সংখ্যায় সর্বোচ্চ ৯৯৯৯ জন ছাত্র হয়'); return; }
+  const st = { id: uid('st'), dakhila, applicationId: a.id, name: a.name, nameEn: a.nameEn || '', className: a.className,
     guardian: a.guardian, relation: a.relation || '', father: a.father || '',
     fatherPhone: a.fatherPhone || '', mother: a.mother || '', motherPhone: a.motherPhone || '',
     phone: a.phone, address: a.presentAddress || a.address || '',
@@ -497,9 +508,9 @@ function approve(id) {
       name: a.guardian || 'অভিভাবক', phone: a.phone || '', studentIds: [st.id] });
     gNote = 'অভিভাবকের ইউজার আইডি: ' + gname + '\nঅভিভাবকের পাসওয়ার্ড: ' + gpass;
   }
-  a.status = 'ভর্তি সম্পন্ন'; a.studentId = st.id; a.jamat = jamat; a.monthlyFee = monthlyFee;
+  a.status = 'ভর্তি সম্পন্ন'; a.studentId = st.id; a.dakhila = dakhila; a.jamat = jamat; a.monthlyFee = monthlyFee;
   save();
-  alert(`ভর্তি সম্পন্ন ✔\nজামাত: ${jamat}\nধার্য বেতন: ${taka(monthlyFee)} / মাস\n${gNote}\nজানিয়ে দিন।`);
+  alert(`ভর্তি সম্পন্ন ✔\nদাখেলা (আইডি): ${dakhila}\nজামাত: ${jamat}\nধার্য বেতন: ${taka(monthlyFee)} / মাস\n${gNote}\nজানিয়ে দিন।`);
 }
 function rejectApp(id) {
   const a = db.applications.find(x => x.id === id);

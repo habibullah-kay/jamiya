@@ -79,7 +79,7 @@ function addressEditFields(prefix, title, r) {
 function editRecordForm(kind, record) {
   const linked = linkedRecord(kind, record);
   const r = { ...record };
-  if (linked) for (const key of [...FORM_FIELDS, 'photo', 'jamat', 'monthlyFee'])
+  if (linked) for (const key of [...FORM_FIELDS, 'photo', 'dakhila', 'jamat', 'monthlyFee'])
     if (!r[key] && linked[key]) r[key] = linked[key];
   const classes = db.sections.map(s => s.name);
   const same = ADDRESS_PARTS.every(p => (r['present' + p] || '') === (r['permanent' + p] || ''))
@@ -127,8 +127,9 @@ function editRecordForm(kind, record) {
       ${editField('আগে কোন মাদ্রাসা / প্রতিষ্ঠানে পড়েছে', 'prev', r.prev)}
       ${editField('আগে কোন শ্রেণীতে পড়েছে', 'prevClass', r.prevClass)}
     </div>
-    <h4 class="edit-sec">জামাত ও বেতন</h4>
+    <h4 class="edit-sec">দাখেলা, জামাত ও বেতন</h4>
     <div class="form-grid">
+      ${kind === 'student' ? editField('দাখেলা (চার সংখ্যার ইউনিক আইডি) *', 'dakhila', r.dakhila, 'required inputmode="numeric" maxlength="4"') : ''}
       ${editField('জামাতের নাম', 'jamat', r.jamat)}
       ${editField('ধার্য বেতন (টাকা / মাস)', 'monthlyFee', r.monthlyFee, 'inputmode="decimal" min="0" step="0.01"', 'number')}
       ${kind === 'student' ? editField('ছাত্রের অবস্থা', 'status', r.status) : ''}
@@ -223,6 +224,15 @@ async function saveEditRecord(form) {
   values.presentAddress = composeEditAddress(values, 'present');
   values.permanentAddress = composeEditAddress(values, 'permanent');
   values.address = values.presentAddress;
+  if (kind === 'student') {
+    const dakhila = normalizeDakhilaValue(f.get('dakhila'));
+    if (!dakhila) { toast('দাখেলা চার সংখ্যার হতে হবে (যেমন: 0001)'); return; }
+    if (db.students.some(x => x.id !== record.id
+        && normalizeDakhilaValue(x.dakhila) === dakhila)) {
+      toast('এই দাখেলা অন্য ছাত্রের আছে — আলাদা নম্বর দিন'); return;
+    }
+    values.dakhila = dakhila;
+  }
   values.jamat = String(f.get('jamat') || '').trim();
   const fee = Number(f.get('monthlyFee'));
   values.monthlyFee = fee > 0 ? fee : '';
@@ -245,6 +255,7 @@ async function saveEditRecord(form) {
   if (student && application) {
     student.applicationId = application.id;
     application.studentId = student.id;
+    if (student.dakhila) application.dakhila = student.dakhila;
   }
   if (kind === 'student') {
     record.status = String(f.get('status') || '').trim() || record.status;

@@ -9,6 +9,58 @@ const serverEnabled = () => !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 const PHOTO_BUCKET = 'jamiya-photos';
 const DB_KEY = 'jamiyaDBv1';
 const SESSION_KEY = 'jamiyaSession';
+const DAKHILA_PENDING_KEY = 'jamiyaDakhilaPending';
+
+// দাখেলা is the student's own four-digit unique ID (0001-9999).
+// It is not the jamat/class. Existing students without one (or with a
+// duplicate/invalid one) get the smallest unused number, in list order,
+// so every student always has exactly one unique দাখেলা.
+function normalizeDakhilaValue(v) {
+  const d = String(v ?? '')
+    .replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c))
+    .replace(/\D/g, '');
+  return /^\d{4}$/.test(d) && d !== '0000' ? d : '';
+}
+function ensureStudentDakhila(students) {
+  if (!Array.isArray(students)) return false;
+  let changed = false;
+  const used = new Set();
+  for (const st of students) {
+    if (!st) continue;
+    const v = normalizeDakhilaValue(st.dakhila);
+    if (v && !used.has(v)) {
+      used.add(v);
+      if (st.dakhila !== v) { st.dakhila = v; changed = true; }
+    } else if (st.dakhila) { st.dakhila = ''; changed = true; }
+  }
+  let next = 1;
+  for (const st of students) {
+    if (!st || st.dakhila) continue;
+    while (next <= 9999 && used.has(String(next).padStart(4, '0'))) next++;
+    if (next > 9999) break; // four digits hold at most 9999 students
+    st.dakhila = String(next).padStart(4, '0');
+    used.add(st.dakhila);
+    changed = true;
+  }
+  return changed;
+}
+function nextDakhila(students) {
+  const used = new Set((students || [])
+    .map(s => normalizeDakhilaValue(s && s.dakhila)).filter(Boolean));
+  for (let n = 1; n <= 9999; n++) {
+    const v = String(n).padStart(4, '0');
+    if (!used.has(v)) return v;
+  }
+  return '';
+}
+// Only a full student list may auto-assign দাখেলা numbers. A guardian
+// sees only their own students, so assigning from that subset could
+// give a different number than the admin list; guardians only display
+// the stored number.
+function canAssignDakhila() {
+  const s = session();
+  return !serverEnabled() || !s || s.role === 'admin' || s.role === 'teacher';
+}
 
 function seedDB() {
   return {
@@ -43,7 +95,7 @@ function seedDB() {
       { id: 'u5', username: '1234', password: '1234', role: 'guardian', name: 'নমুনা অভিভাবক', phone: '', studentIds: ['st1'] }
     ],
     students: [
-      { id: 'st1', name: 'নমুনা ছাত্র', className: 'হিফজ বিভাগ', guardian: 'নমুনা অভিভাবক', phone: '', address: '', dob: '', status: 'ভর্তি সম্পন্ন', note: 'নমুনা ডেটা', update: '' }
+      { id: 'st1', dakhila: '0001', name: 'নমুনা ছাত্র', className: 'হিফজ বিভাগ', guardian: 'নমুনা অভিভাবক', phone: '', address: '', dob: '', status: 'ভর্তি সম্পন্ন', note: 'নমুনা ডেটা', update: '' }
     ],
     applications: [],
     photos: [],
@@ -135,6 +187,7 @@ function loadDB() {
       for (const x of db.sections) if (!Array.isArray(x.points)) x.points = [];
       for (const k of ['conditions', 'profilePoints', 'discipline', 'success'])
         if (!Array.isArray(db.content[k])) db.content[k] = [];
+      if (canAssignDakhila()) ensureStudentDakhila(db.students);
       if (serverEnabled()) return db; // server data is authoritative
       // Older demo data has no guardian account: add the demo one so the
       // guardian panel can be opened (linked to the sample student).
@@ -336,6 +389,17 @@ async function syncFromServer() {
     merged.settings = normalizeSettings(merged.settings);
     for (const k of ['sections', 'fees', 'notices', 'photos', 'students', 'applications', 'users'])
       if (!Array.isArray(merged[k])) merged[k] = cur[k] || [];
+    // Students saved before দাখেলা existed get their unique number here;
+    // an admin session saves it back so it is stored on the server.
+    if (canAssignDakhila() && ensureStudentDakhila(merged.students)) {
+      try { localStorage.setItem(DAKHILA_PENDING_KEY, '1'); }
+      catch (e) { console.warn('dakhila pending flag failed', e); }
+      if (s && s.role === 'admin') {
+        const r = saveDB(merged);
+        if (r) r.then(() => localStorage.removeItem(DAKHILA_PENDING_KEY))
+          .catch(e => console.warn('dakhila save failed', e));
+      }
+    }
     const before = JSON.stringify(cur), after = JSON.stringify(merged);
     if (before === after) return;
     cacheDB(merged);
@@ -348,7 +412,15 @@ async function serverLogin(role, username, password) {
   const res = await rpc('jamiya_login',
     { p_role: role || '', p_username: username, p_password: password });
   if (!res || !res.token) return null;
-  if (res.state) cacheDB({ ...loadDB(), ...res.state });
+  if (res.state) {
+    const merged = { ...loadDB(), ...res.state };
+    if ((role === 'admin' || role === 'teacher')
+        && ensureStudentDakhila(merged.students)) {
+      try { localStorage.setItem(DAKHILA_PENDING_KEY, '1'); }
+      catch (e) { console.warn('dakhila pending flag failed', e); }
+    }
+    cacheDB(merged);
+  }
   setSession({ ...res.user, token: res.token });
   return res.user;
 }

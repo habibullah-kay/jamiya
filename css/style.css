@@ -585,3 +585,64 @@ p,li,dd,td,th{overflow-wrap:anywhere}
 .photo-actions.hidden{display:none!important}
 #feeDue:empty{display:none}
 .st-table .st-group td{text-align:left}
+
+/* দাখেলা = four-digit unique student ID; admin print (2026-12-28) */
+.st-table .st-dakhila-no{font-size:16px;letter-spacing:1px}
+.st-pop-quick{grid-template-columns:repeat(5,1fr)}
+@media(max-width:560px){.st-pop-quick{grid-template-columns:1fr 1fr}}
+.st-print-tools{margin-top:12px;border-top:1px solid #e7f0ea;padding-top:12px}
+.st-print-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.st-print-head b{font-size:15.5px;color:#14532d}
+.st-print-head span{font-size:13.5px;color:#3d5548}
+.st-print-fields{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.st-print-field{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;
+  border:1.5px solid #cfe3d6;border-radius:999px;background:#f7fbf8;color:#111;
+  font-size:14px;font-weight:700;line-height:1.4;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.st-print-field:has(input:checked){background:#dcefe2;border-color:#1b6b45;color:#14532d}
+.st-print-field input{width:18px;height:18px;min-height:18px;accent-color:#1b6b45;margin:0}
+@media(min-width:641px){.st-tools .st-print-tools{grid-column:1/-1}}
+#studentPrintArea{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  @page st-landscape{size:A4 landscape;margin:10mm}
+  body.printing-students{background:#fff!important}
+  body.printing-students>*:not(#studentPrintArea){display:none!important}
+  body.printing-students #studentPrintArea{display:block;visibility:visible;
+    color:#111;font-size:13px;line-height:1.45;text-align:left}
+  body.printing-students #studentPrintArea *{visibility:visible}
+  #studentPrintArea.print-landscape{page:st-landscape}
+  #studentPrintArea .print-head{text-align:center;border-bottom:2px solid #14532d;
+    padding-bottom:8px;margin-bottom:12px}
+  #studentPrintArea .print-head h1{font-size:22px;line-height:1.4;color:#14532d;margin:0}
+  #studentPrintArea .print-head p{margin:2px 0;font-size:13px;color:#333}
+  #studentPrintArea .print-head h2{font-size:18px;line-height:1.4;color:#14532d;margin:8px 0 0}
+  #studentPrintArea .print-meta{font-weight:700;color:#111!important}
+  #studentPrintArea .print-table{width:100%;border-collapse:collapse}
+  #studentPrintArea .print-table th{background:#14532d;color:#fff;text-align:left;
+    font-size:12.5px;padding:7px 6px;border:1px solid #14532d;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #studentPrintArea .print-table td{padding:6px;border:1px solid #cfe3d6;text-align:left;font-weight:400;
+    vertical-align:top;overflow-wrap:anywhere}
+  #studentPrintArea .print-table thead{display:table-header-group}
+  #studentPrintArea .print-table tr{break-inside:avoid}
+  #studentPrintArea .print-group td{background:#eef6f0;color:#14532d;font-weight:700;text-align:left;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #studentPrintArea .print-serial{text-align:center;white-space:nowrap}
+  #studentPrintArea .print-dakhila{font-weight:700;letter-spacing:1px;white-space:nowrap}
+  #studentPrintArea .print-profile-head{display:flex;align-items:center;gap:16px;
+    border:1px solid #dcebe1;border-radius:14px;padding:14px;margin-bottom:6px}
+  #studentPrintArea .print-profile-photo{width:84px;height:104px;flex:0 0 84px;
+    object-fit:cover;border-radius:10px;background:#dcefe2}
+  #studentPrintArea .print-profile-initial{display:grid;place-items:center;
+    font-size:38px;font-weight:700;color:#14532d}
+  #studentPrintArea .print-profile-head h3{font-size:22px;line-height:1.4;
+    color:#14532d;margin:0;border:0;padding:0}
+  #studentPrintArea .print-profile-head p{margin:3px 0;font-size:14px}
+  #studentPrintArea .st-detail-sec{padding:10px 2px 2px}
+  #studentPrintArea .st-detail-row{break-inside:avoid}
+  #studentPrintArea .st-detail-sec h4{font-size:15.5px}
+  #studentPrintArea .st-detail-row{grid-template-columns:210px 1fr;padding:5px 0}
+  #studentPrintArea .st-detail-row dt,#studentPrintArea .st-detail-row dd{font-size:13.5px}
+  #studentPrintArea a{color:#111;text-decoration:none}
+}
