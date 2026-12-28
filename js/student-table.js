@@ -205,7 +205,6 @@ function studentPopupHTML(st) {
       stRow('জামাত', st.jamat),
       stRow('অবস্থা', st.status),
       stRow('ধার্য বেতন', fee),
-      stRow('পরীক্ষার ফলাফল', st.result),
       stRow('ছাত্রের আপডেট', st.update)
     ])}
     ${stSection('ব্যক্তিগত তথ্য', [
@@ -282,13 +281,14 @@ function closeStudentInfo() {
 // the admin ticks which information to include; the popup's own
 // "প্রিন্ট করুন" button then opens the print dialog for the filtered
 // students only. A single student's full details print from the
-// "মোর ইনফো" popup.
+// "মোর ইনফো" popup. Exam results are handled separately and are
+// intentionally not shown or printed from this student page.
 const ST_PRINT_FIELDS = [
   ['dakhila', 'দাখেলা'], ['name', 'নাম'], ['nameEn', 'ইংরেজি নাম'],
   ['father', 'পিতার নাম'], ['mother', 'মাতার নাম'], ['phone', 'ফোন নাম্বার'],
   ['className', 'বিভাগ'], ['jamat', 'জামাত'], ['monthlyFee', 'ধার্য বেতন'],
   ['dob', 'জন্মতারিখ'], ['blood', 'রক্তের গ্রুপ'], ['guardian', 'অভিভাবক'],
-  ['address', 'বর্তমান ঠিকানা'], ['result', 'ফলাফল'], ['status', 'অবস্থা']
+  ['address', 'বর্তমান ঠিকানা'], ['status', 'অবস্থা']
 ];
 let stPrintFields = new Set(['dakhila', 'name', 'father', 'phone', 'jamat']);
 
@@ -418,7 +418,6 @@ function studentProfilePrintHTML(st) {
       stRow('জামাত', st.jamat),
       stRow('অবস্থা', st.status),
       stRow('ধার্য বেতন', fee ? fee + ' / মাস' : ''),
-      stRow('পরীক্ষার ফলাফল', st.result),
       stRow('ছাত্রের আপডেট', st.update)
     ])
     + stSection('ব্যক্তিগত তথ্য', [
