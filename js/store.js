@@ -10,6 +10,35 @@ const PHOTO_BUCKET = 'jamiya-photos';
 const DB_KEY = 'jamiyaDBv1';
 const SESSION_KEY = 'jamiyaSession';
 const DAKHILA_PENDING_KEY = 'jamiyaDakhilaPending';
+const VERSION_KEY = 'jamiyaStateVersion';
+const BASE_KEY = 'jamiyaStateBase';
+
+// Strong password rule (server enforces the same): 10+ characters,
+// letters and digits, not a common/weak password, not the user ID.
+function strongPasswordError(password, username) {
+  const pw = String(password || '');
+  if (pw.length < 10) return 'পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের দিন';
+  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw))
+    return 'পাসওয়ার্ডে অক্ষর ও সংখ্যা দুটোই থাকতে হবে';
+  const weak = ['1234','123456','12345678','123456789','1234567890',
+    'password','password1','password123','admin123','qwerty123',
+    'jamiya123','madrasa123','bangladesh','iloveyou1'];
+  if (weak.includes(pw.toLowerCase()) || /^(.)\1+$/.test(pw))
+    return 'এই পাসওয়ার্ড খুব সহজ, অন্য পাসওয়ার্ড দিন';
+  if (username && pw.toLowerCase() === String(username).toLowerCase())
+    return 'পাসওয়ার্ড ইউজার আইডির মতো হতে পারবে না';
+  return '';
+}
+function generateStrongPassword() {
+  const letters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ';
+  const digits = '23456789';
+  const pick = set => set[crypto.getRandomValues(new Uint32Array(1))[0] % set.length];
+  let out = '';
+  for (let i = 0; i < 8; i++) out += pick(letters);
+  for (let i = 0; i < 4; i++) out += pick(digits);
+  return out.split('').sort(() =>
+    crypto.getRandomValues(new Uint32Array(1))[0] % 3 - 1).join('');
+}
 
 // দাখেলা is the student's own four-digit unique ID (0001-9999).
 // It is not the jamat/class. Existing students without one (or with a
@@ -87,12 +116,12 @@ function seedDB() {
     notices: [
       { id: 'n1', title: 'নতুন ভর্তি', body: 'নমুনা নোটিশ — এডমিন প্যানেল থেকে বদলানো যাবে।' }
     ],
-    // Demo login for every login page (admin / teacher / guardian):
-    // user ID 1234, password 1234. Role decides which panel opens.
+    // First login only (admin / teacher / guardian): the demo password
+    // must be changed to a strong one before any panel opens.
     users: [
-      { id: 'u1', username: '1234', password: '1234', role: 'admin', name: 'প্রধান এডমিন' },
-      { id: 'u3', username: '1234', password: '1234', role: 'teacher', name: 'নমুনা শিক্ষক' },
-      { id: 'u5', username: '1234', password: '1234', role: 'guardian', name: 'নমুনা অভিভাবক', phone: '', studentIds: ['st1'] }
+      { id: 'u1', username: '1234', password: '1234', mustChange: true, role: 'admin', name: 'প্রধান এডমিন' },
+      { id: 'u3', username: '1234', password: '1234', mustChange: true, role: 'teacher', name: 'নমুনা শিক্ষক' },
+      { id: 'u5', username: '1234', password: '1234', mustChange: true, role: 'guardian', name: 'নমুনা অভিভাবক', phone: '', studentIds: ['st1'] }
     ],
     students: [
       { id: 'st1', dakhila: '0001', name: 'নমুনা ছাত্র', className: 'হিফজ বিভাগ', guardian: 'নমুনা অভিভাবক', phone: '', address: '', dob: '', status: 'ভর্তি সম্পন্ন', note: 'নমুনা ডেটা', update: '' }
@@ -202,32 +231,16 @@ function loadDB() {
       db.users = db.users.filter(u => u.role !== 'student');
       if (db.users.length !== userCount) migrated = true;
       if (!db.users.some(u => u.role === 'guardian')) {
-        db.users.push({ id: 'u5', username: '1234', password: '1234',
+        db.users.push({ id: 'u5', username: '1234', password: '1234', mustChange: true,
           role: 'guardian', name: 'নমুনা অভিভাবক', phone: '',
           studentIds: db.students.some(s => s.id === 'st1') ? ['st1'] : [] });
         migrated = true;
       }
-      // Demo login is now 1234 / 1234 on every login page. Convert the
-      // old demo accounts in existing browser data once; after that,
-      // password changes or deletions in the panel stay as they are.
-      if (!db.demoLogin1234) {
-        db.users = db.users.filter(u =>
-          !(u.username === 'admin2' && u.password === 'admin123' && u.role === 'admin'));
-        const demoLogins = [
-          { id: 'u1', role: 'admin', name: 'প্রধান এডমিন' },
-          { id: 'u3', role: 'teacher', name: 'নমুনা শিক্ষক' },
-          { id: 'u5', role: 'guardian', name: 'নমুনা অভিভাবক', phone: '',
-            studentIds: db.students.some(s => s.id === 'st1') ? ['st1'] : [] }
-        ];
-        for (const demo of demoLogins) {
-          if (db.users.some(u => u.username === '1234' && u.role === demo.role)) continue;
-          const legacy = db.users.find(u => u.id === demo.id && u.role === demo.role);
-          if (legacy) { legacy.username = '1234'; legacy.password = '1234'; }
-          else db.users.push(Object.assign({}, demo, { username: '1234', password: '1234' }));
+      // Any account still on the demo password must change it first.
+      for (const u of db.users)
+        if (u.password === '1234' && !u.mustChange) {
+          u.mustChange = true; migrated = true;
         }
-        db.demoLogin1234 = true;
-        migrated = true;
-      }
       for (const u of db.users)
         if (u.role === 'guardian' && !Array.isArray(u.studentIds)) { u.studentIds = []; migrated = true; }
       if (migrated) saveDB(db);
@@ -259,6 +272,104 @@ function cacheDB(db) {
   try { localStorage.setItem(DB_KEY, JSON.stringify(copy)); }
   catch (e) { console.warn('DB cache save failed (storage full?)', e); }
 }
+function knownVersion() {
+  const v = Number(localStorage.getItem(VERSION_KEY));
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+function rememberState(state, version) {
+  if (version) {
+    try { localStorage.setItem(VERSION_KEY, String(version)); }
+    catch (e) { console.warn('version save failed', e); }
+  }
+  if (state) {
+    try {
+      localStorage.setItem(BASE_KEY, JSON.stringify({
+        ...pickPublic(state), ...pickPrivate(state) }));
+    } catch (e) { console.warn('base state save failed', e); }
+  }
+}
+function baseState() {
+  try { return JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); }
+  catch (e) { console.warn('base state parse failed', e); return null; }
+}
+const sameJson = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// Three-way merge after a version conflict: server additions (e.g. a
+// new admission application) and local edits both survive; only a
+// record changed on both sides is a real conflict (null).
+function mergeStates(base, local, server) {
+  if (!base) return null;
+  const out = JSON.parse(JSON.stringify(server));
+  const collections = ['sections', 'fees', 'notices', 'photos',
+    'students', 'applications', 'users'];
+  for (const key of collections) {
+    const byId = arr => new Map((arr || []).map(x => [String(x.id), x]));
+    const b = byId(base[key]), l = byId(local[key]), sv = byId(server[key]);
+    const ids = new Set([...b.keys(), ...l.keys(), ...sv.keys()]);
+    const merged = [];
+    for (const id of ids) {
+      const bv = b.get(id), lv = l.get(id), svv = sv.get(id);
+      if (sameJson(lv, bv)) { if (svv) merged.push(svv); }
+      else if (sameJson(svv, bv)) { if (lv) merged.push(lv); }
+      else if (sameJson(lv, svv)) { if (lv) merged.push(lv); }
+      else return null;
+    }
+    // Keep local order first, then server-only rows in server order.
+    const order = new Map(merged.map((x, i) => [String(x.id), i]));
+    const localOrder = (local[key] || []).map(x => String(x.id));
+    merged.sort((x, y) => {
+      const xi = localOrder.indexOf(String(x.id));
+      const yi = localOrder.indexOf(String(y.id));
+      if (xi >= 0 && yi >= 0) return xi - yi;
+      if (xi >= 0) return -1;
+      if (yi >= 0) return 1;
+      return order.get(String(x.id)) - order.get(String(y.id));
+    });
+    out[key] = merged;
+  }
+  for (const key of ['settings', 'content', 'resultMgmt']) {
+    if (sameJson(local[key], base[key])) out[key] = server[key];
+    else if (sameJson(server[key], base[key]) ||
+             sameJson(local[key], server[key])) out[key] = local[key];
+    else return null;
+  }
+  return out;
+}
+async function saveToServer(snapshot, token) {
+  const args = { p_token: token, p_public: pickPublic(snapshot),
+    p_private: pickPrivate(snapshot), p_users: snapshot.users || [],
+    p_version: knownVersion() };
+  try {
+    return await rpc('jamiya_save', args);
+  } catch (e) {
+    const msg = String(e && e.message || e);
+    // Before the security SQL runs, the old 4-argument save still
+    // exists; after it runs, only the version-checked save exists.
+    if (/PGRST202|Could not find the function/i.test(msg)) {
+      const { p_version, ...oldArgs } = args;
+      return rpc('jamiya_save', oldArgs);
+    }
+    if (!/version_conflict/i.test(msg)) throw e;
+  }
+  // Stale copy: fetch fresh server state and merge, never overwrite.
+  const server = await rpc('jamiya_state', { p_token: token });
+  if (!server) throw new Error('version_conflict');
+  const local = { ...pickPublic(snapshot), ...pickPrivate(snapshot) };
+  const merged = mergeStates(baseState(), local, server);
+  if (!merged) {
+    toast('অন্য জায়গা থেকে তথ্য বদলেছে — পেজ রিফ্রেশ করে আবার করুন');
+    throw new Error('version_conflict');
+  }
+  const version = await rpc('jamiya_save', { p_token: token,
+    p_public: pickPublic(merged), p_private: pickPrivate(merged),
+    p_users: merged.users || [], p_version: server._version });
+  // Bring the merged data (e.g. the new application) into this page.
+  cacheDB(merged);
+  try {
+    if (typeof db !== 'undefined') db = merged;
+    if (typeof render === 'function') render();
+  } catch (e) { console.warn('merged state redraw failed', e); }
+  return version;
+}
 function saveDB(db) {
   cacheDB(db);
   if (!serverEnabled()) return;
@@ -271,12 +382,13 @@ function saveDB(db) {
     .catch(e => console.warn('previous server save failed', e))
     .then(async () => {
       try {
-        await rpc('jamiya_save', { p_token: s.token,
-          p_public: pickPublic(snapshot), p_private: pickPrivate(snapshot),
-          p_users: snapshot.users || [] });
+        const version = await saveToServer(snapshot, s.token);
+        if (typeof version === 'number')
+          rememberState(snapshot, version);
       } catch (e) {
         console.warn('server save failed', e);
-        toast('সার্ভারে সেভ হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন');
+        if (!/version_conflict/i.test(String(e && e.message || e)))
+          toast('সার্ভারে সেভ হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন');
         throw e;
       } finally {
         serverSavesPending--;
@@ -294,8 +406,9 @@ function pickPrivate(db) {
     resultMgmt: db.resultMgmt || {},
     users: (db.users || []).map(u => { const c = { ...u }; delete c.password; return c; }) };
 }
-// Photos live in Supabase Storage bucket "jamiya-photos" (public read,
-// image-only upload, see supabase-photo-bucket.sql) so the database JSON
+// Photos live in Supabase Storage bucket "jamiya-photos" (gallery
+// public, student photos not listable, gallery upload admin-only;
+// see supabase-security-fixes.sql) so the database JSON
 // stays light. Returns the public URL, or the original data URL as a
 // fallback if the bucket is not set up yet / upload fails.
 async function uploadPhoto(dataUrl, folder) {
@@ -305,10 +418,12 @@ async function uploadPhoto(dataUrl, folder) {
     const id = (crypto.randomUUID ? crypto.randomUUID()
       : Date.now() + '-' + Math.random().toString(36).slice(2));
     const path = (folder === 'students' ? 'students/' : 'gallery/') + id + '.jpg';
+    const sess = session();
     const r = await fetch(SUPABASE_URL + '/storage/v1/object/' + PHOTO_BUCKET + '/' + path, {
       method: 'POST',
       headers: { apikey: SUPABASE_ANON_KEY,
         Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+        ...(sess && sess.token ? { 'x-jamiya-token': sess.token } : {}),
         'Content-Type': 'image/jpeg', 'x-upsert': 'false' },
       body: blob
     });
@@ -356,7 +471,10 @@ async function rpc(name, args) {
       'Content-Type': 'application/json' },
     body: JSON.stringify(args || {})
   });
-  if (!r.ok) throw new Error(name + ' ' + r.status);
+  if (!r.ok) {
+    const detail = await r.text().catch(() => '');
+    throw new Error(name + ' ' + r.status + ' ' + detail.slice(0, 300));
+  }
   const t = await r.text();
   return t ? JSON.parse(t) : null;
 }
@@ -412,6 +530,8 @@ async function syncFromServer() {
           .catch(e => console.warn('dakhila save failed', e));
       }
     }
+    if (s && s.token) rememberState(merged, state._version);
+    delete merged._version;
     const before = JSON.stringify(cur), after = JSON.stringify(merged);
     if (before === after) return;
     cacheDB(merged);
@@ -423,7 +543,16 @@ if (typeof window !== 'undefined')
 async function serverLogin(role, username, password) {
   const res = await rpc('jamiya_login',
     { p_role: role || '', p_username: username, p_password: password });
-  if (!res || !res.token) return null;
+  if (!res) return null;
+  if (res.error === 'locked')
+    return { locked: true, retryMinutes: res.retry_minutes || 15 };
+  if (res.must_change) {
+    sessionStorage.setItem('jamiyaMustChange', JSON.stringify({
+      token: res.token, role: res.user.role,
+      username: res.user.username }));
+    return { mustChange: true, role: res.user.role };
+  }
+  if (!res.token) return null;
   if (res.state) {
     const merged = { ...loadDB(), ...res.state };
     if ((role === 'admin' || role === 'teacher')
@@ -431,6 +560,8 @@ async function serverLogin(role, username, password) {
       try { localStorage.setItem(DAKHILA_PENDING_KEY, '1'); }
       catch (e) { console.warn('dakhila pending flag failed', e); }
     }
+    rememberState(merged, res.state._version);
+    delete merged._version;
     cacheDB(merged);
   }
   setSession({ ...res.user, token: res.token });
@@ -439,10 +570,25 @@ async function serverLogin(role, username, password) {
 async function submitApplication(app) {
   return rpc('jamiya_submit_application', { p_app: app });
 }
-async function changePassword(password) {
+async function changePassword(password, token) {
   const s = session();
-  if (serverEnabled() && s && s.token)
-    await rpc('jamiya_change_password', { p_token: s.token, p_password: password });
+  const useToken = token || (s && s.token);
+  if (serverEnabled() && useToken)
+    await rpc('jamiya_change_password',
+      { p_token: useToken, p_password: password });
+}
+// SMS secret: set by the admin, typed into the SMS Forwarder app.
+// The server stores only its hash; nobody can read it back.
+async function setSmsSecret(secret) {
+  const s = session();
+  if (!serverEnabled() || !s || !s.token || s.role !== 'admin')
+    throw new Error('admin login required');
+  return rpc('jamiya_set_sms_secret', { p_token: s.token, p_secret: secret });
+}
+async function smsSecretSet() {
+  const s = session();
+  if (!serverEnabled() || !s || !s.token || s.role !== 'admin') return null;
+  return rpc('jamiya_sms_secret_set', { p_token: s.token });
 }
 // Guardian fee payment: the server matches the TrxID against the SMS
 // transaction recorded by the receiver phone, locks it as used, and
@@ -533,6 +679,8 @@ function logout() {
   localStorage.removeItem(SESSION_KEY);
   // Private cache (students, marks) must not stay on a shared phone.
   localStorage.removeItem(DB_KEY);
+  localStorage.removeItem(VERSION_KEY);
+  localStorage.removeItem(BASE_KEY);
   try { sessionStorage.removeItem('jamiyaResultDraft'); }
   catch (e) { console.warn('draft clear failed', e); }
   location.href = 'index.html';

@@ -19,7 +19,7 @@
   <p class="note" id="err" style="color:#b42318;text-align:left"></p>
 </form>
 </main>
-<script src="../js/store.js?v=20261227-review1"></script>
+<script src="../js/store.js?v=20261228-security"></script>
 <script>
 if (session()?.role === 'teacher') location.replace('../teacher.html');
 document.getElementById('form').addEventListener('submit', async e => {
@@ -30,6 +30,8 @@ document.getElementById('form').addEventListener('submit', async e => {
       const u = await serverLogin('teacher', String(f.get('username')).trim(),
         String(f.get('password')));
       if (!u) { document.getElementById('err').textContent = 'আইডি বা পাসওয়ার্ড মেলেনি।'; return; }
+      if (u.locked) { document.getElementById('err').textContent = 'অনেকবার ভুল হয়েছে — ১৫ মিনিট পরে আবার চেষ্টা করুন।'; return; }
+      if (u.mustChange) { location.href = '../password-change.html'; return; }
       location.href = '../teacher.html'; return;
     } catch (err) {
       document.getElementById('err').textContent = 'সার্ভারে যোগাযোগ হয়নি, আবার চেষ্টা করুন।';
@@ -41,6 +43,11 @@ document.getElementById('form').addEventListener('submit', async e => {
   if (!u) {
     document.getElementById('err').textContent = 'আইডি বা পাসওয়ার্ড মেলেনি।';
     return;
+  }
+  if (u.mustChange || u.password === '1234') {
+    sessionStorage.setItem('jamiyaMustChange', JSON.stringify(
+      { local: true, username: u.username, role: u.role }));
+    location.href = '../password-change.html'; return;
   }
   setSession(u);
   location.href = '../teacher.html';

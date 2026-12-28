@@ -76,7 +76,11 @@ function feeFailText(reason) {
     sender_mismatch: 'পাঠানো নম্বর / অ্যাকাউন্ট মিলেনি। যে নম্বর থেকে টাকা পাঠিয়েছেন, সেটাই লিখুন।',
     student_not_yours: 'এই ছাত্র আপনার আইডির সাথে যুক্ত নয়। দফতরে যোগাযোগ করুন।',
     invalid: 'তথ্য ঠিকমতো দেওয়া হয়নি। সব ঘর আবার দেখে চেষ্টা করুন।',
-    login_required: 'লগইন শেষ হয়ে গেছে। আবার লগইন করে চেষ্টা করুন।'
+    login_required: 'লগইন শেষ হয়ে গেছে। আবার লগইন করে চেষ্টা করুন।',
+    amount_less_than_due: 'ধার্য বেতনের কম টাকায় মাস পরিশোধ হবে না। পুরো ধার্য বেতন পাঠান।',
+    fee_not_set: 'এই ছাত্রের ধার্য বেতন এখনো বসানো হয়নি। দফতরে যোগাযোগ করুন।',
+    month_already_paid: 'এই মাসের বেতন আগেই পরিশোধ হয়েছে।',
+    rate_limited: 'অনেকবার যাচাই করা হয়েছে — এক ঘণ্টা পরে আবার চেষ্টা করুন।'
   };
   return texts[reason] || 'যাচাই হয়নি। তথ্য দেখে আবার চেষ্টা করুন।';
 }
@@ -125,6 +129,14 @@ document.getElementById('feeForm').addEventListener('submit', async e => {
       !payment.sender || !payment.trxId || !senderOk) {
     status.classList.remove('ok');
     status.textContent = feeFailText('invalid');
+    return;
+  }
+  const dueStudent = myStudents().find(x => x.id === payment.studentId);
+  const due = dueStudent && Number(dueStudent.monthlyFee) > 0
+    ? Number(dueStudent.monthlyFee) : 0;
+  if (due && payment.amount < due) {
+    status.textContent = feeFailText('amount_less_than_due') +
+      ' ধার্য বেতন ' + feeMoney(due) + '।';
     return;
   }
   btn.disabled = true;

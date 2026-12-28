@@ -87,19 +87,30 @@ function rmSeedData() {
   return data;
 }
 
-// Guardian summary, calculated the sample page's own way: total,
-// average (merge groups count as one subject), division by grade
-// scale, merit rank by total (same total = same rank, capped by
-// "মেধাক্রম দেখানো হবে প্রথম কতজন").
+// Guardian summary with the corrected calculation (design unchanged):
+// only complete results publish (every subject has a mark); average is
+// a percentage against each subject's full marks (merge group counts
+// as one unit, never above 100); a failed subject (below pass mark)
+// gives the lowest division and no merit rank; equal totals share a
+// rank, capped by "মেধাক্রম দেখানো হবে প্রথম কতজন".
 function rmSummaries(data) {
   const subjects = data.subjects || [];
-  const num = (row, id) => {
-    const v = parseFloat(row.marks && row.marks[id]);
-    return Number.isFinite(v) ? v : 0;
+  const fullOf = s => {
+    const v = parseFloat(s && s.full);
+    return Number.isFinite(v) && v > 0 ? v : 100;
   };
-  const has = row => subjects.some(s => {
+  const mark = (row, s) => {
+    const v = parseFloat(row.marks && row.marks[s.id]);
+    return Number.isFinite(v) ? Math.min(Math.max(v, 0), fullOf(s)) : 0;
+  };
+  const complete = row => subjects.length > 0 && subjects.every(s => {
     const v = row.marks && row.marks[s.id];
-    return v !== undefined && v !== null && String(v).trim() !== '';
+    return v !== undefined && v !== null && String(v).trim() !== '' &&
+      Number.isFinite(parseFloat(v));
+  });
+  const failed = row => subjects.some(s => {
+    const pass = parseFloat(s.pass);
+    return Number.isFinite(pass) && pass > 0 && mark(row, s) < pass;
   });
   const live = new Set(subjects.map(s => s.id));
   const used = new Set(), groups = [];
@@ -110,21 +121,28 @@ function rmSummaries(data) {
       groups.push({ ids, method: g.method === 'sum' ? 'sum' : 'avg' });
     }
   }
-  const total = row => subjects.reduce((a, s) => a + num(row, s.id), 0);
+  const total = row => subjects.reduce((a, s) => a + mark(row, s), 0);
   const average = row => {
     if (!subjects.length) return '';
-    if (!groups.length) return (total(row) / subjects.length).toFixed(2);
     const inGroup = new Set();
     let sum = 0, count = 0;
     for (const g of groups) {
-      let t = 0;
-      g.ids.forEach(id => { inGroup.add(id); t += num(row, id); });
-      sum += g.method === 'sum' ? t : t / g.ids.length;
+      let marks = 0, fulls = 0, percents = 0;
+      g.ids.forEach(id => {
+        inGroup.add(id);
+        const sub = subjects.find(x => x.id === id);
+        marks += mark(row, sub); fulls += fullOf(sub);
+        percents += mark(row, sub) / fullOf(sub) * 100;
+      });
+      sum += g.method === 'sum' ? marks / fulls * 100
+        : percents / g.ids.length;
       count++;
     }
     for (const s of subjects)
-      if (!inGroup.has(s.id)) { sum += num(row, s.id); count++; }
-    return (sum / count).toFixed(2);
+      if (!inGroup.has(s.id)) {
+        sum += mark(row, s) / fullOf(s) * 100; count++;
+      }
+    return count ? (sum / count).toFixed(2) : '';
   };
   const rules = String(data.gradeSetting || '').split(/[,\n]/)
     .map(item => {
@@ -133,9 +151,12 @@ function rmSummaries(data) {
       const threshold = parseFloat(p[0].trim());
       const division = p.slice(1).join('=').trim();
       return Number.isFinite(threshold) && division
-        ? { threshold, division } : null;
-    }).filter(Boolean).sort((a, b) => b.threshold - a.threshold);
-  const ranked = (data.students || []).filter(has)
+        ? { threshold: Math.min(100, Math.max(0, threshold)), division }
+        : null;
+    }).filter(Boolean).sort((a, b) => b.threshold - a.threshold)
+    .filter((r, i, a) => i === 0 || r.threshold !== a[i - 1].threshold);
+  const ranked = (data.students || [])
+    .filter(row => complete(row) && !failed(row))
     .map(row => ({ row, total: total(row) }))
     .sort((a, b) => b.total - a.total);
   const ranks = new Map();
@@ -148,9 +169,12 @@ function rmSummaries(data) {
   });
   const out = {};
   for (const row of data.students || []) {
-    if (!has(row)) continue;
+    if (!complete(row)) continue;
     const avg = average(row);
-    const rule = rules.find(r => parseFloat(avg) >= r.threshold);
+    const rounded = Math.round(parseFloat(avg) * 100) / 100;
+    const rule = failed(row)
+      ? rules[rules.length - 1]
+      : rules.find(r => rounded >= r.threshold);
     const parts = [];
     if (data.examName) parts.push(data.examName);
     parts.push('মোট ' + rmBn(total(row)));
@@ -204,7 +228,7 @@ function drawAdminResult() {
   rmLastSaved = '';
   body.innerHTML =
     '<iframe id="rmFrame" title="রেজাল্ট ম্যানেজমেন্ট" ' +
-    'src="result-mgmt.html?v=20261228-result-original" ' +
+    'src="result-mgmt.html?v=20261228-security-result" ' +
     'style="display:block;width:100%;height:calc(100dvh - 150px);' +
     'min-height:560px;border:0;border-radius:14px"></iframe>';
   const frame = document.getElementById('rmFrame');

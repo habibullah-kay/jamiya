@@ -247,7 +247,7 @@ function render() {
     <form id="accForm" class="form-card"><div class="form-grid">
       <div><label>নাম</label><input name="name" required></div>
       <div><label>ইউজার আইডি</label><input name="username" required></div>
-      <div><label>পাসওয়ার্ড</label><input name="password" required></div>
+      <div><label>পাসওয়ার্ড (১০+ অক্ষর, অক্ষর ও সংখ্যা)</label><input name="password" type="password" required minlength="10" autocomplete="new-password"></div>
       <div><label>ধরন</label><select name="role">
         <option value="teacher">শিক্ষক</option><option value="guardian">অভিভাবক</option><option value="admin">এডমিন</option></select></div>
       </div>
@@ -258,13 +258,29 @@ function render() {
       <p class="meta">ইউজার আইডি: ${esc(u.username)}${u.phone ? ' · ' + esc(u.phone) : ''}</p>
       ${u.role === 'guardian' ? `<p class="meta">যুক্ত ছাত্র: ${esc(db.students.filter(s => (u.studentIds || []).includes(s.id)).map(s => s.name).join(', ') || 'নেই')}</p>` : ''}
       <div class="row"><button class="btn small ghost" onclick="resetPass('${idArg(u.id)}')">পাসওয়ার্ড বদলান</button>
-      ${u.id !== me.userId ? `<button class="btn small danger" onclick="delUser('${idArg(u.id)}')">মুছুন</button>` : ''}</div></div>`).join('');
+      ${u.id !== me.userId ? `<button class="btn small danger" onclick="delUser('${idArg(u.id)}')">মুছুন</button>` : ''}</div></div>`).join('') + `
+    <h3>SMS secret (ভুয়া পেমেন্ট বন্ধ)</h3>
+    <div class="form-card">
+      <p class="meta" id="smsSecretState">অবস্থা দেখা হচ্ছে…</p>
+      <p class="meta">এখানে secret বসিয়ে একই secret SMS Forwarder অ্যাপে (v1.2.0+) বসান। secret ছাড়া কেউ ভুয়া TrxID ঢোকাতে পারবে না। secret কারো সাথে শেয়ার করবেন না।</p>
+      <div class="form-grid">
+        <div><label>নতুন secret (কমপক্ষে ১৬ অক্ষর)</label>
+          <input id="smsSecretInput" type="text" autocomplete="off" placeholder="নিচের বাটনে নিজে থেকে বানানো যাবে"></div>
+      </div>
+      <p class="row">
+        <button class="btn small ghost" type="button" onclick="genSmsSecret()">secret বানান</button>
+        <button class="btn small" type="button" onclick="saveSmsSecret()">secret সেভ করুন</button>
+      </p>
+      <p class="meta" id="smsSecretMsg"></p>
+    </div>`;
+  refreshSmsSecretState();
   document.getElementById('accForm').addEventListener('submit', e => {
     e.preventDefault();
     const f = new FormData(e.target);
     const username = String(f.get('username')).trim();
     if (db.users.some(u => u.username === username)) { toast('এই ইউজার আইডি আগেই আছে'); return; }
-    if (String(f.get('password')).length < 6) { toast('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন'); return; }
+    const weak = strongPasswordError(String(f.get('password')), username);
+    if (weak) { toast(weak); return; }
     db.users.push({ id: uid('u'), username, password: String(f.get('password')),
       role: String(f.get('role')), name: String(f.get('name')).trim(), phone: '', studentIds: [] });
     save(); toast('অ্যাকাউন্ট খোলা হয়েছে ✔');
@@ -515,7 +531,7 @@ function approve(id) {
   } else {
     let gname = 'guardian' + (db.users.filter(u => u.role === 'guardian').length + 1);
     while (db.users.some(u => u.username === gname)) gname += '1';
-    const gpass = Math.random().toString(36).slice(2, 8);
+    const gpass = generateStrongPassword();
     db.users.push({ id: uid('u'), username: gname, password: gpass, role: 'guardian',
       name: a.guardian || 'অভিভাবক', phone: a.phone || '', studentIds: [st.id] });
     gNote = 'অভিভাবকের ইউজার আইডি: ' + gname + '\nঅভিভাবকের পাসওয়ার্ড: ' + gpass;
@@ -549,10 +565,47 @@ function linkGuardian(studentId) {
   g.studentIds = [...new Set([...(g.studentIds || []), studentId])];
   save(); toast('অভিভাবক যুক্ত হয়েছে ✔');
 }
+async function refreshSmsSecretState() {
+  const el = document.getElementById('smsSecretState');
+  if (!el) return;
+  try {
+    const set = await smsSecretSet();
+    el.textContent = set
+      ? 'SMS secret বসানো আছে ✔ অ্যাপে একই secret থাকলেই SMS আসবে।'
+      : 'SMS secret এখনো বসানো হয়নি — বসানো পর্যন্ত SMS রেকর্ড বন্ধ থাকবে।';
+  } catch (e) {
+    console.warn('sms secret state failed', e);
+    el.textContent = 'অবস্থা জানা যায়নি (নিরাপত্তা SQL চালানো না থাকলে এমন হবে)।';
+  }
+}
+function genSmsSecret() {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const secret = [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+  document.getElementById('smsSecretInput').value = secret;
+  document.getElementById('smsSecretMsg').textContent =
+    'এই secret কপি করে SMS Forwarder অ্যাপে বসান, তারপর এখানে সেভ করুন।';
+}
+async function saveSmsSecret() {
+  const input = document.getElementById('smsSecretInput');
+  const secret = input.value.trim();
+  if (secret.length < 16) { toast('secret কমপক্ষে ১৬ অক্ষরের দিন'); return; }
+  if (!confirm('secret সেভ করলে অ্যাপে একই secret না থাকলে SMS আসবে না। সেভ করবেন?')) return;
+  try {
+    await setSmsSecret(secret);
+    toast('SMS secret সেভ হয়েছে ✔');
+    document.getElementById('smsSecretMsg').textContent =
+      'সেভ হয়েছে। এখন SMS Forwarder অ্যাপে একই secret বসিয়ে টেস্ট পাঠান।';
+    refreshSmsSecretState();
+  } catch (e) {
+    console.warn('sms secret save failed', e);
+    toast('secret সেভ হয়নি — নিরাপত্তা SQL চালানো হয়েছে কিনা দেখুন');
+  }
+}
 function resetPass(id) {
   const u = db.users.find(x => x.id === id); if (!u) return;
-  const p = prompt('নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)', ''); if (!p) return;
-  if (p.length < 6) { toast('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন'); return; }
+  const p = prompt('নতুন পাসওয়ার্ড (১০+ অক্ষর, অক্ষর ও সংখ্যা)', ''); if (!p) return;
+  const weak = strongPasswordError(p, u.username);
+  if (weak) { toast(weak); return; }
   u.password = p; save(); toast('পাসওয়ার্ড বদলেছে ✔');
 }
 function delUser(id) {

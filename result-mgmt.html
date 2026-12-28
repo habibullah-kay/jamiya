@@ -967,7 +967,7 @@ function addSubject(){
     return;
   }
 
-  subjects.push({ id: Date.now(), name, full: "", pass: "" });
+  subjects.push({ id: Date.now(), name, full: "100", pass: "" });
   subjectName.value = "";
   renderTable();
   saveAll();
@@ -1039,14 +1039,42 @@ function hasMarks(student){
     return v!==undefined&&v!==null&&String(v).trim()!=="";
   });
 }
+/* সম্পূর্ণ ফলাফল: সব বিষয়ে নাম্বার থাকলেই মোট/গড়/মেধাক্রম/বিভাগ।
+   আংশিক নাম্বারে অভিভাবকের কাছে ফলাফল যাবে না। */
+function isComplete(student){
+  return subjects.length>0 && subjects.every(s=>{
+    const v=student.marks&&student.marks[s.id];
+    return v!==undefined&&v!==null&&String(v).trim()!==""&&Number.isFinite(parseFloat(v));
+  });
+}
+function fullOfSubject(s){
+  const v=parseFloat(s&&s.full);
+  return Number.isFinite(v)&&v>0?v:100;
+}
+function cappedMark(student,s){
+  const v=parseFloat(student.marks&&student.marks[s.id]);
+  if(!Number.isFinite(v))return 0;
+  return Math.min(Math.max(v,0),fullOfSubject(s));
+}
+function hasFailedSubject(student){
+  return subjects.some(s=>{
+    const pass=parseFloat(s.pass);
+    return Number.isFinite(pass)&&pass>0&&cappedMark(student,s)<pass;
+  });
+}
 function divisionFor(student){
-  return hasMarks(student)?getDivisionByAverage(calculateAverage(student)):"";
+  if(!isComplete(student))return "";
+  if(hasFailedSubject(student)){
+    const rules=parseGradeRules();
+    return rules.length?rules[rules.length-1].division:"";
+  }
+  return getDivisionByAverage(calculateAverage(student));
 }
 
 function updateMeritRanks(){
   const ranked=students
     .map(student=>({student,total:calculateTotal(student)}))
-    .filter(item=>subjects.length>0 && Number.isFinite(item.total) && hasMarks(item.student))
+    .filter(item=>subjects.length>0 && Number.isFinite(item.total) && isComplete(item.student) && !hasFailedSubject(item.student))
     .sort((a,b)=>b.total-a.total);
 
   let previousTotal=null;
@@ -1189,7 +1217,7 @@ function renderTable(){
         updateMeritRanks();
         refreshMeritInputs();
         updateRowTotal(student, totalInput);
-        averageInput.value=calculateAverage(student);
+        averageInput.value=isComplete(student)?calculateAverage(student):"";
         student.division=divisionFor(student);
         divisionInput.value=student.division;
         updatePassMarkHighlights();
@@ -1203,7 +1231,7 @@ function renderTable(){
     const totalInput=document.createElement("input");
     totalInput.type="number";
     totalInput.readOnly=true;
-    totalInput.value=calculateTotal(student);
+    totalInput.value=isComplete(student)?calculateTotal(student):"";
     totalInput.className="total-mark";
     totalTd.appendChild(totalInput);
     tr.appendChild(totalTd);
@@ -1280,6 +1308,8 @@ function renderTable(){
     input.value=s.full ?? "";
     input.readOnly=!fullMarkEditing;
     input.addEventListener("input",e=>{
+      let fv=parseFloat(e.target.value);
+      if(Number.isFinite(fv)&&(fv<0||fv>1000)){fv=Math.min(1000,Math.max(0,fv));e.target.value=String(fv);}
       s.full=e.target.value;
       renderFullMarkTotal();
       averageFullTd.textContent=calculateFullAverage();
@@ -1344,6 +1374,9 @@ function renderTable(){
     input.value=s.pass ?? "";
     input.readOnly=!passMarkEditing;
     input.addEventListener("input",e=>{
+      let pv=parseFloat(e.target.value);
+      const fv=fullOfSubject(s);
+      if(Number.isFinite(pv)&&(pv<0||pv>fv)){pv=Math.min(fv,Math.max(0,pv));e.target.value=String(pv);}
       s.pass=e.target.value;
       updatePassMarkHighlights();
       saveAll();
@@ -1444,14 +1477,15 @@ function parseGradeRules(){
       const threshold=parseFloat(parts[0].trim());
       const division=parts.slice(1).join("=").trim();
       if(!Number.isFinite(threshold) || !division) return null;
-      return {threshold, division};
+      return {threshold:Math.min(100,Math.max(0,threshold)), division};
     })
     .filter(Boolean)
-    .sort((a,b)=>b.threshold-a.threshold);
+    .sort((a,b)=>b.threshold-a.threshold)
+    .filter((r,i,a)=>i===0||r.threshold!==a[i-1].threshold);
 }
 
 function getDivisionByAverage(average){
-  const value=parseFloat(average);
+  const value=Math.round(parseFloat(average)*100)/100;
   if(!Number.isFinite(value)) return "";
   const rules=parseGradeRules();
   const rule=rules.find(item=>value>=item.threshold);
@@ -1465,10 +1499,7 @@ function updateAllDivisions(){
 }
 
 function calculateTotal(student){
-  return subjects.reduce((sum, subject) => {
-    const value = parseFloat(student.marks[subject.id]);
-    return sum + (Number.isFinite(value) ? value : 0);
-  }, 0);
+  return subjects.reduce((sum, subject) => sum + cappedMark(student, subject), 0);
 }
 
 function markNum(student,id){
@@ -1485,42 +1516,37 @@ function validMergeGroups(){
   return out;
 }
 function calculateAverage(student){
+  /* গড় এখন শতকরা: প্রতিটি বিষয়/মার্জ গ্রুপ পূর্ণমান ধরে % হয়,
+     তারপর সেগুলোর গড়। পূর্ণমান ৫০ আর ১০০ মিশলেও গড় ঠিক থাকে,
+     মার্জে "যোগফল" নিলেও গড় ১০০ ছাড়ায় না। */
   if(subjects.length === 0) return "";
   const groups=validMergeGroups();
-  if(!groups.length) return (calculateTotal(student) / subjects.length).toFixed(2);
   const inGroup=new Set();
   let sum=0,count=0;
+  const pct=(mark,full)=>full>0?mark/full*100:0;
   groups.forEach(g=>{
-    let t=0;
-    g.ids.forEach(id=>{inGroup.add(id);t+=markNum(student,id);});
-    sum+=g.method==="sum"?t:t/g.ids.length;
+    let marks=0,fulls=0,percents=0;
+    g.ids.forEach(id=>{
+      inGroup.add(id);
+      const sub=subjects.find(x=>x.id===id);
+      const full=fullOfSubject(sub);
+      marks+=cappedMark(student,sub);fulls+=full;
+      percents+=pct(cappedMark(student,sub),full);
+    });
+    sum+=g.method==="sum"?pct(marks,fulls):percents/g.ids.length;
     count++;
   });
   subjects.forEach(sub=>{
-    if(inGroup.has(sub.id)){return;}
-    sum+=markNum(student,sub.id);
+    if(inGroup.has(sub.id))return;
+    sum+=pct(cappedMark(student,sub),fullOfSubject(sub));
     count++;
   });
-  return (sum/count).toFixed(2);
+  return count?(sum/count).toFixed(2):"";
 }
 
 function calculateFullAverage(){
-  if(subjects.length===0) return "";
-  const fullOf=id=>{const sb=subjects.find(x=>x.id===id);const v=parseFloat(sb&&sb.full);return Number.isFinite(v)?v:0;};
-  const groups=validMergeGroups(),inGroup=new Set();
-  let sum=0,count=0;
-  groups.forEach(g=>{
-    let t=0;
-    g.ids.forEach(id=>{inGroup.add(id);t+=fullOf(id);});
-    sum+=g.method==="sum"?t:t/g.ids.length;
-    count++;
-  });
-  subjects.forEach(sb=>{
-    if(inGroup.has(sb.id))return;
-    sum+=fullOf(sb.id);
-    count++;
-  });
-  return (sum/count).toFixed(2);
+  /* পূর্ণমানের সারিতে গড়ের ঘর: শতকরা হিসাবে সবসময় ১০০.০০ */
+  return subjects.length===0 ? "" : "100.00";
 }
 
 /* ---------- গড়ের জন্য বিষয় মার্জ (UI) ---------- */
@@ -1701,7 +1727,7 @@ function renderMergeUI(){
 }
 
 function updateRowTotal(student, totalInput){
-  totalInput.value = calculateTotal(student);
+  totalInput.value = isComplete(student) ? calculateTotal(student) : "";
 }
 
 function toggleRowEdit(id){
@@ -2064,7 +2090,7 @@ function buildBackupPayload(){
   const rows=students.map((st,i)=>{
     const marks={};
     subjects.forEach(s=>{marks[colName(s)]=st.marks[s.id]===undefined?"":st.marks[s.id];});
-    return {"ক্রমিক":i+1,"দাখেলা":st.dakhila||"","নাম":st.name||"","নাম্বার":marks,"মোট":calculateTotal(st),"গড়":calculateAverage(st),"বিভাগ":st.division||"","মেধাক্রম":st.meritRank||""};
+    return {"ক্রমিক":i+1,"দাখেলা":st.dakhila||"","নাম":st.name||"","নাম্বার":marks,"মোট":isComplete(st)?calculateTotal(st):"","গড়":isComplete(st)?calculateAverage(st):"","বিভাগ":st.division||"","মেধাক্রম":st.meritRank||""};
   });
   const full={},pass={};
   subjects.forEach(s=>{full[colName(s)]=s.full;pass[colName(s)]=s.pass;});
@@ -2185,6 +2211,7 @@ function loadData(){
     subjects=data.subjects || [];
     subjects.forEach(subject=>{
       if(subject.pass === undefined) subject.pass="";
+      if(!(parseFloat(subject.full)>0)) subject.full="100";
     });
     mergeGroups=Array.isArray(data.mergeGroups)?data.mergeGroups.filter(g=>g&&Array.isArray(g.ids)).map((g,i)=>({id:g.id||Date.now()+i,ids:g.ids,method:g.method==="sum"?"sum":"avg"})):[];
     students=data.students || [];

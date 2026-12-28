@@ -72,13 +72,15 @@
     </label>
     <p class="pledge-hint" id="pledgeHint">টিক মার্ক দিলে আবেদন বাটন চালু হবে।</p>
   </div>
+  <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true"
+    style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
   <p class="row"><button class="btn" id="submitBtn" type="submit" disabled>আবেদন জমা দিন</button>
   <a class="btn ghost" href="index.html">হোম</a></p>
 </form>
 <div id="done" class="card hidden" style="margin-top:18px"></div>
 </main>
 <footer><b>জামিয়া কুরআনিয়া ইমদাদিয়া</b><br>দফতর: ০১৩৪২৭৩৯৭৩৫</footer>
-<script src="js/store.js?v=20261227-review1"></script>
+<script src="js/store.js?v=20261228-security"></script>
 <script src="js/photo.js?v=20261227-review1"></script>
 <script src="js/bd-address.js?v=20261227-review1"></script>
 <script>
@@ -282,6 +284,7 @@ async function submitAdmission(e) {
   }
   app.photo = photoData ? uploadedPhotoUrl : '';
   app.pledge = true;
+  app.website = String(f.get('website') || '');
   if (serverEnabled()) {
     const done = document.getElementById('done');
     try {
@@ -294,7 +297,12 @@ async function submitAdmission(e) {
       if (savedId) { e.target.reset(); clearPhoto(); uploadedPhotoFor = ''; uploadedPhotoUrl = ''; fillAddress('present'); fillAddress('permanent'); syncAddress(); }
     } catch (err) {
       done.classList.remove('hidden');
-      done.innerHTML = '<b>জমা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</b>';
+      const msg = String(err && err.message || err);
+      done.innerHTML = /duplicate_application/.test(msg)
+        ? '<b>এই ছাত্রের আবেদন আগেই জমা আছে। দফতর থেকে যোগাযোগ করা হবে।</b>'
+        : /rate_limited/.test(msg)
+          ? '<b>অনেকবার আবেদন করা হয়েছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।</b>'
+          : '<b>জমা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</b>';
     }
     done.scrollIntoView({ behavior: 'smooth' });
     return;
