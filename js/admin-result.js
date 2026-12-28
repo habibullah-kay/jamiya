@@ -58,24 +58,34 @@ function rsSyllabus() {
 }
 // Admitted students only (ভর্তি সম্পন্ন); a cancelled record never shows.
 function rsStudents() {
-  return (db.students || []).filter(st => st && st.status !== 'বাতিল');
+  return (db.students || []).filter(st => st &&
+    (!st.status || st.status === 'ভর্তি সম্পন্ন'));
 }
-// শ্রেণী = the student's jamat; students without a jamat fall back to
-// their division (className) so nobody disappears from the list.
-function rsClassOf(st) { return st.jamat || st.className || ''; }
+// শ্রেণী = division + jamat, so the same jamat name in two divisions
+// never mixes. Students without a jamat fall back to their division.
+function rsClassOf(st) {
+  return [st.className || '', st.jamat || st.className || ''].join('|');
+}
+function rsClassLabel(cls) {
+  const [division, jamat] = String(cls || '').split('|');
+  return jamat && division && jamat !== division
+    ? jamat + ' · ' + division : (jamat || division || '');
+}
 function rsClasses() {
   const seen = [];
   for (const st of rsStudents()) {
     const cls = rsClassOf(st);
-    if (cls && !seen.some(x => x.value === cls))
-      seen.push({ value: cls, division: st.className || '' });
+    if (cls !== '|' && !seen.some(x => x.value === cls))
+      seen.push({ value: cls, division: st.className || '',
+        jamat: st.jamat || st.className || '' });
   }
   return seen;
 }
 function rsSubjectsFor(cls) {
   const syllabus = rsSyllabus();
-  const division = (rsClasses().find(x => x.value === cls) || {}).division;
-  const list = syllabus.subjects[cls] || syllabus.subjects[division] ||
+  const info = rsClasses().find(x => x.value === cls) || {};
+  const list = syllabus.subjects[cls] || syllabus.subjects[info.jamat] ||
+    syllabus.subjects[info.division] ||
     syllabus.fallbackSubjects || RS_DEFAULT_SYLLABUS.fallbackSubjects;
   return [...new Set((list || []).map(s => String(s).trim()).filter(Boolean))];
 }
@@ -113,8 +123,7 @@ function drawAdminResult() {
         <div><label>শ্রেণী</label>
           <select id="rsClass" onchange="rsClassChange(this.value)">
             ${classes.length ? classes.map(x => opt(x.value,
-              x.division && x.division !== x.value
-                ? x.value + ' · ' + x.division : x.value, resultClass)).join('')
+              rsClassLabel(x.value), resultClass)).join('')
               : '<option value="">শ্রেণী নেই</option>'}
           </select></div>
         <div><label>পরীক্ষা (সিলেবাস থেকে)</label>
@@ -126,6 +135,17 @@ function drawAdminResult() {
         ${subjects.length ? subjects.map(s =>
           `<span class="tag">${esc(s)}</span>`).join(' ')
           : 'বিষয় নেই'}</p>
+      <details class="rs-syllabus-edit">
+        <summary>সিলেবাস বদলান (পরীক্ষা ও এই শ্রেণীর বিষয়)</summary>
+        <div class="form-grid">
+          <div><label for="rsExamsEdit">পরীক্ষা — প্রতি লাইনে একটি</label>
+            <textarea id="rsExamsEdit" rows="4">${esc(exams.join('\n'))}</textarea></div>
+          <div><label for="rsSubjectsEdit">বিষয় — প্রতি লাইনে একটি</label>
+            <textarea id="rsSubjectsEdit" rows="4">${esc(subjects.join('\n'))}</textarea></div>
+        </div>
+        <button class="btn small" type="button"
+          onclick="rsSaveSyllabus()">সিলেবাস সেভ করুন</button>
+      </details>
       <div class="rs-publish-row">
         <span class="meta">${rsBn(rows.length)} জন ছাত্র ·
           ${rsBn(saved.length)} জনের ফলাফল সেভ ·
@@ -158,6 +178,36 @@ function drawAdminResult() {
 function rsClassChange(v) { resultClass = v; drawAdminResult(); }
 function rsExamChange(v) { resultExam = v; drawAdminResult(); }
 
+// The syllabus itself is admin data on the server: exam list plus
+// subjects for the chosen class. Defaults only seed the first use.
+async function rsSaveSyllabus() {
+  const lines = id => ((document.getElementById(id) || {}).value || '')
+    .split('\n').map(v => v.trim()).filter(Boolean);
+  const exams = [...new Set(lines('rsExamsEdit'))];
+  const subjects = [...new Set(lines('rsSubjectsEdit'))];
+  if (!exams.length) { toast('কমপক্ষে একটি পরীক্ষা লিখুন'); return; }
+  if (!subjects.length) { toast('কমপক্ষে একটি বিষয় লিখুন'); return; }
+  const data = rsData();
+  const before = JSON.stringify(data.syllabus || null);
+  const current = rsSyllabus();
+  data.syllabus = { exams,
+    subjects: { ...(current.subjects || {}), [resultClass]: subjects },
+    fallbackSubjects: current.fallbackSubjects ||
+      RS_DEFAULT_SYLLABUS.fallbackSubjects };
+  try {
+    const r = saveDB(db);
+    if (r) await r;
+  } catch (e) {
+    console.warn('syllabus save failed', e);
+    data.syllabus = JSON.parse(before);
+    toast('সিলেবাস সেভ হয়নি, আবার চেষ্টা করুন');
+    return;
+  }
+  if (!exams.includes(resultExam)) resultExam = exams[0];
+  drawAdminResult();
+  toast('সিলেবাস সেভ হয়েছে ✔');
+}
+
 // Popup: write this student's result (subject marks from the
 // syllabus + optional written result), then সেভ করুন.
 function rsOpenPopup(id) {
@@ -186,7 +236,7 @@ function rsRenderPopup() {
       aria-label="ফলাফল যোগ করুন">
       <div class="rs-pop-head">
         <div><h3>${esc(st.name || '')}</h3>
-          <p>দাখেলা: ${esc(st.dakhila || '—')} · ${esc(resultClass)}
+          <p>দাখেলা: ${esc(st.dakhila || '—')} · ${esc(rsClassLabel(resultClass))}
             · ${esc(resultExam)}</p></div>
         <button class="rs-pop-close" type="button" aria-label="বন্ধ করুন"
           onclick="rsClosePopup()">✕</button>
@@ -237,10 +287,17 @@ async function rsSavePopup() {
   const st = rsStudents().find(s => s.id === resultPopupStudentId);
   if (!st) return;
   const marks = {};
+  let badMark = '';
   document.querySelectorAll('#rsPopup [data-subject]').forEach(input => {
     const v = input.value.trim();
-    if (v !== '') marks[input.dataset.subject] = v;
+    if (v === '') return;
+    const n = rsNum(v);
+    if (n === null || n < 0 || String(n) !==
+        v.replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c)))
+      badMark = input.dataset.subject;
+    else marks[input.dataset.subject] = String(n);
   });
+  if (badMark) { toast(badMark + ' — ঠিক নম্বর লিখুন'); return; }
   const text = (document.getElementById('rsText') || {}).value || '';
   if (!Object.keys(marks).length && !text.trim()) {
     toast('নম্বর বা ফলাফল লিখুন');
@@ -248,6 +305,7 @@ async function rsSavePopup() {
   }
   const key = rsKey(st.id);
   const old = rsData().entries[key] || {};
+  const before = JSON.stringify(rsData().entries[key] || null);
   rsData().entries[key] = {
     studentId: st.id, className: resultClass, exam: resultExam,
     marks, text: text.trim(), savedAt: new Date().toISOString(),
@@ -262,6 +320,8 @@ async function rsSavePopup() {
     if (r) await r;
   } catch (e) {
     console.warn('result save failed', e);
+    if (before === 'null') delete rsData().entries[key];
+    else rsData().entries[key] = JSON.parse(before);
     toast('সেভ হয়নি, আবার চেষ্টা করুন');
     return;
   }
@@ -276,11 +336,13 @@ async function rsPublish() {
   const rows = rsClassStudents().filter(st => rsEntry(st.id));
   if (!rows.length) { toast('আগে ফলাফল সেভ করুন'); return; }
   const missing = rsClassStudents().length - rows.length;
-  if (!confirm(resultClass + ' · ' + resultExam + '\n' +
+  if (!confirm(rsClassLabel(resultClass) + ' · ' + resultExam + '\n' +
       rsBn(rows.length) + ' জনের ফলাফল পাবলিশ হবে' +
       (missing > 0 ? ' (' + rsBn(missing) + ' জনের ফলাফল এখনো সেভ হয়নি)' : '') +
       '। পাবলিশ করবেন?')) return;
   const now = new Date().toISOString();
+  const before = rows.map(st => ({ st, result: st.result,
+    publishedAt: rsEntry(st.id).publishedAt || '' }));
   for (const st of rows) {
     const entry = rsEntry(st.id);
     st.result = rsSummary(entry);
@@ -291,6 +353,10 @@ async function rsPublish() {
     if (r) await r;
   } catch (e) {
     console.warn('result publish failed', e);
+    for (const b of before) {
+      b.st.result = b.result;
+      rsEntry(b.st.id).publishedAt = b.publishedAt;
+    }
     toast('পাবলিশ হয়নি, আবার চেষ্টা করুন');
     return;
   }

@@ -402,3 +402,8 @@ body.rs-pop-open{overflow:hidden}
   .rs-mark-row input{flex-basis:110px}
   .rs-publish{width:100%}
 }
+
+.rs-syllabus-edit{margin-top:14px;border-top:1px solid #e7f0ea;padding-top:10px}
+.rs-syllabus-edit summary{cursor:pointer;font-weight:700;color:#14532d;padding:6px 0}
+.rs-syllabus-edit textarea{width:100%}
+.rs-syllabus-edit .btn{margin-top:10px}
