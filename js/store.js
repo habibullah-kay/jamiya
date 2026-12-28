@@ -272,130 +272,42 @@ function cacheDB(db) {
   try { localStorage.setItem(DB_KEY, JSON.stringify(copy)); }
   catch (e) { console.warn('DB cache save failed (storage full?)', e); }
 }
-function knownVersion() {
+// Version/base are kept in THIS tab's memory, not read back from
+// localStorage at save time: localStorage is shared, so another tab's
+// save would otherwise lend its fresh version to this tab's stale
+// snapshot and the stale copy would overwrite newer server data
+// (e.g. a just-arrived admission application).
+let tabVersion = (() => {
   const v = Number(localStorage.getItem(VERSION_KEY));
   return Number.isFinite(v) && v > 0 ? v : null;
-}
+})();
+let tabBase = (() => {
+  try { return JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); }
+  catch (e) { console.warn('base state parse failed', e); return null; }
+})();
+function knownVersion() { return tabVersion; }
 function rememberState(state, version) {
   if (version) {
+    tabVersion = version;
     try { localStorage.setItem(VERSION_KEY, String(version)); }
     catch (e) { console.warn('version save failed', e); }
   }
   if (state) {
-    try {
-      localStorage.setItem(BASE_KEY, JSON.stringify({
-        ...pickPublic(state), ...pickPrivate(state) }));
-    } catch (e) { console.warn('base state save failed', e); }
+    tabBase = JSON.parse(JSON.stringify(
+      { ...pickPublic(state), ...pickPrivate(state) }));
+    try { localStorage.setItem(BASE_KEY, JSON.stringify(tabBase)); }
+    catch (e) { console.warn('base state save failed', e); }
   }
 }
 function baseState() {
-  try { return JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); }
-  catch (e) { console.warn('base state parse failed', e); return null; }
+  return tabBase ? JSON.parse(JSON.stringify(tabBase)) : null;
 }
 const sameJson = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-// Three-way merge after a version conflict: server additions (e.g. a
-// new admission application) and local edits both survive; only a
-// record changed on both sides is a real conflict (null).
-function mergeStates(base, local, server) {
-  if (!base) return null;
-  const out = JSON.parse(JSON.stringify(server));
-  const collections = ['sections', 'fees', 'notices', 'photos',
-    'students', 'applications', 'users'];
-  for (const key of collections) {
-    const byId = arr => new Map((arr || []).map(x => [String(x.id), x]));
-    const b = byId(base[key]), l = byId(local[key]), sv = byId(server[key]);
-    const ids = new Set([...b.keys(), ...l.keys(), ...sv.keys()]);
-    const merged = [];
-    for (const id of ids) {
-      const bv = b.get(id), lv = l.get(id), svv = sv.get(id);
-      if (sameJson(lv, bv)) { if (svv) merged.push(svv); }
-      else if (sameJson(svv, bv)) { if (lv) merged.push(lv); }
-      else if (sameJson(lv, svv)) { if (lv) merged.push(lv); }
-      else return null;
-    }
-    // Keep local order first, then server-only rows in server order.
-    const order = new Map(merged.map((x, i) => [String(x.id), i]));
-    const localOrder = (local[key] || []).map(x => String(x.id));
-    merged.sort((x, y) => {
-      const xi = localOrder.indexOf(String(x.id));
-      const yi = localOrder.indexOf(String(y.id));
-      if (xi >= 0 && yi >= 0) return xi - yi;
-      if (xi >= 0) return -1;
-      if (yi >= 0) return 1;
-      return order.get(String(x.id)) - order.get(String(y.id));
-    });
-    out[key] = merged;
-  }
-  for (const key of ['settings', 'content', 'resultMgmt']) {
-    if (sameJson(local[key], base[key])) out[key] = server[key];
-    else if (sameJson(server[key], base[key]) ||
-             sameJson(local[key], server[key])) out[key] = local[key];
-    else return null;
-  }
-  return out;
-}
-async function saveToServer(snapshot, token) {
-  const args = { p_token: token, p_public: pickPublic(snapshot),
-    p_private: pickPrivate(snapshot), p_users: snapshot.users || [],
-    p_version: knownVersion() };
-  try {
-    return await rpc('jamiya_save', args);
-  } catch (e) {
-    const msg = String(e && e.message || e);
-    // Before the security SQL runs, the old 4-argument save still
-    // exists; after it runs, only the version-checked save exists.
-    if (/PGRST202|Could not find the function/i.test(msg)) {
-      const { p_version, ...oldArgs } = args;
-      return rpc('jamiya_save', oldArgs);
-    }
-    if (!/version_conflict/i.test(msg)) throw e;
-  }
-  // Stale copy: fetch fresh server state and merge, never overwrite.
-  const server = await rpc('jamiya_state', { p_token: token });
-  if (!server) throw new Error('version_conflict');
-  const local = { ...pickPublic(snapshot), ...pickPrivate(snapshot) };
-  const merged = mergeStates(baseState(), local, server);
-  if (!merged) {
-    toast('অন্য জায়গা থেকে তথ্য বদলেছে — পেজ রিফ্রেশ করে আবার করুন');
-    throw new Error('version_conflict');
-  }
-  const version = await rpc('jamiya_save', { p_token: token,
-    p_public: pickPublic(merged), p_private: pickPrivate(merged),
-    p_users: merged.users || [], p_version: server._version });
-  // Bring the merged data (e.g. the new application) into this page.
-  cacheDB(merged);
-  try {
-    if (typeof db !== 'undefined') db = merged;
-    if (typeof render === 'function') render();
-  } catch (e) { console.warn('merged state redraw failed', e); }
-  return version;
-}
+// Server save (version check + merge) lives in js/store-save.js,
+// loaded by the admin panel; other pages only cache locally.
 function saveDB(db) {
   cacheDB(db);
-  if (!serverEnabled()) return;
-  const s = session();
-  if (!s || !s.token || s.role !== 'admin') return;
-  serverDirty = true;
-  serverSavesPending++;
-  const snapshot = JSON.parse(JSON.stringify(db));
-  serverSaveChain = serverSaveChain
-    .catch(e => console.warn('previous server save failed', e))
-    .then(async () => {
-      try {
-        const version = await saveToServer(snapshot, s.token);
-        if (typeof version === 'number')
-          rememberState(snapshot, version);
-      } catch (e) {
-        console.warn('server save failed', e);
-        if (!/version_conflict/i.test(String(e && e.message || e)))
-          toast('সার্ভারে সেভ হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন');
-        throw e;
-      } finally {
-        serverSavesPending--;
-        serverDirty = serverSavesPending > 0;
-      }
-    });
-  return serverSaveChain;
+  if (typeof serverSaveDB === 'function') return serverSaveDB(db);
 }
 function pickPublic(db) {
   return { settings: db.settings, sections: db.sections, fees: db.fees,
@@ -430,8 +342,12 @@ async function uploadPhoto(dataUrl, folder) {
     if (!r.ok) throw new Error('photo upload ' + r.status);
     return SUPABASE_URL + '/storage/v1/object/public/' + PHOTO_BUCKET + '/' + path;
   } catch (e) {
-    console.warn('photo bucket upload failed, keeping inline photo', e);
-    return dataUrl;
+    console.warn('photo bucket upload failed', e);
+    if (folder === 'students') {
+      toast('ছবি আপলোড হয়নি — কিছুক্ষণ পরে আবার চেষ্টা করুন');
+      return '';
+    }
+    return dataUrl; // gallery is admin-only; inline fallback is safe
   }
 }
 // Bucket path from a public photo URL, or '' for external/inline photos.

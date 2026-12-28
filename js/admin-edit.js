@@ -240,6 +240,7 @@ async function saveEditRecord(form) {
   if (editPhotoData) {
     try { values.photo = await uploadPhoto(editPhotoData, 'students'); }
     catch (err) { console.warn('student photo update failed', err); toast('ছবিটা সেভ হয়নি, আবার চেষ্টা করুন'); return; }
+    if (!values.photo) { toast('ছবিটা সেভ হয়নি, আবার চেষ্টা করুন'); return; }
   } else if (editPhotoRemoved) {
     values.photo = '';
   } else {
