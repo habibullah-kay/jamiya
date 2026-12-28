@@ -404,14 +404,10 @@ body.rs-pop-open{overflow:hidden}
 }
 
 .rs-syllabus-note{margin:12px 0 0;color:#333;display:flex;flex-wrap:wrap;gap:7px;align-items:center}
-#syllabusBody textarea{width:100%}
-.syl-div-head{display:flex;gap:10px;align-items:end;margin-bottom:10px}
-.syl-grow{flex:1;min-width:0}
-.syl-grow input{width:100%;font-weight:700}
-.syl-jamat{border:1.5px solid #dcebe1;border-radius:14px;padding:14px;margin:0 0 12px 14px;background:#f6faf8}
-.syl-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:4px 0 18px}
-.syl-save{min-height:46px;padding-inline:26px;font-size:16px}
-@media(max-width:560px){
-  .syl-jamat{margin-left:0;padding:12px}
-  .syl-actions .btn{flex:1}
-}
+/* Compact syllabus page: বিভাগ ড্রপডাউন → জামাত ড্রপডাউন → বিষয় */
+#syllabusBody textarea,#syllabusBody select,#syllabusBody input{width:100%}
+#syllabusBody label{display:block;margin:14px 0 6px}
+#syllabusBody label:first-child{margin-top:0}
+.syl-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.syl-btns .btn{flex:1;min-height:44px}
+.syl-save{width:100%;min-height:48px;margin-top:18px;font-size:16px}

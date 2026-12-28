@@ -8,6 +8,11 @@
 // The flat `subjects` map is kept in sync on save so older saved
 // data and the result page fallback keep working.
 let sylDraft = null;
+// Compact page (ordered 2026-12-28): বিভাগ ড্রপডাউন → জামাত
+// ড্রপডাউন → ওই জামাতের বিষয়. Only the picked বিভাগ/জামাত shows,
+// so the page stays short however many বিভাগ/জামাত there are.
+let sylSelDiv = 0;
+let sylSelJamat = 0;
 
 const sylClone = v => JSON.parse(JSON.stringify(v));
 const sylLines = v => [...new Set(String(v || '').split('\n')
@@ -56,110 +61,148 @@ function sylSeed() {
     divisions };
 }
 
+function sylClampSel() {
+  const divs = sylDraft ? sylDraft.divisions : [];
+  sylSelDiv = Math.min(Math.max(sylSelDiv, 0), Math.max(divs.length - 1, 0));
+  const jamats = divs[sylSelDiv] ? divs[sylSelDiv].jamats : [];
+  sylSelJamat = Math.min(Math.max(sylSelJamat, 0),
+    Math.max(jamats.length - 1, 0));
+}
+
 function drawAdminSyllabus() {
   const body = document.getElementById('syllabusBody');
   if (!body) return;
   if (!sylDraft) sylDraft = sylSeed();
+  sylClampSel();
+  const div = sylDraft.divisions[sylSelDiv];
+  const jamat = div ? div.jamats[sylSelJamat] : null;
+  const opt = (name, i, sel, kind) =>
+    `<option value="${i}"${i === sel ? ' selected' : ''}>` +
+    `${esc(name || 'নামহীন ' + kind)}</option>`;
   body.innerHTML = `
     <h3>সিলেবাস</h3>
-    <p class="meta">বিভাগের অধীনে জামাত, জামাতের অধীনে বিষয়।
-      ফলাফল পেজের পরীক্ষা ও বিষয় এখান থেকে আসবে।</p>
+    <p class="meta">বিভাগ ও জামাত বাছাই করুন, ওই জামাতের বিষয়
+      দেখাবে। ফলাফল পেজের পরীক্ষা ও বিষয় এখান থেকে আসবে।</p>
     <div class="form-card">
       <label for="sylExams">পরীক্ষা — প্রতি লাইনে একটি</label>
-      <textarea id="sylExams" rows="4">${esc(sylDraft.exams.join('\n'))}</textarea>
-    </div>
-    ${sylDraft.divisions.map((div, di) => `
-    <div class="form-card syl-div">
-      <div class="syl-div-head">
-        <div class="syl-grow">
-          <label for="sylDiv${di}">বিভাগ</label>
-          <input id="sylDiv${di}" data-syl-div="${di}"
-            value="${esc(div.name)}" placeholder="বিভাগের নাম">
-        </div>
+      <textarea id="sylExams" rows="3">${esc(sylDraft.exams.join('\n'))}</textarea>
+      <label for="sylDivSelect">বিভাগ</label>
+      <select id="sylDivSelect" onchange="sylPickDivision(this.value)">
+        ${sylDraft.divisions.map((d, i) =>
+          opt(d.name, i, sylSelDiv, 'বিভাগ')).join('')}
+      </select>
+      ${div ? `
+      <label for="sylDivName">বিভাগের নাম</label>
+      <input id="sylDivName" value="${esc(div.name)}"
+        placeholder="বিভাগের নাম">
+      <div class="syl-btns">
         <button class="btn small ghost" type="button"
-          onclick="sylDeleteDivision(${di})">বিভাগ মুছুন</button>
+          onclick="sylAddDivision()">+ নতুন বিভাগ</button>
+        <button class="btn small ghost" type="button"
+          onclick="sylDeleteDivision()">বিভাগ মুছুন</button>
       </div>
-      ${div.jamats.map((jamat, ji) => `
-      <div class="syl-jamat">
-        <div class="syl-div-head">
-          <div class="syl-grow">
-            <label for="sylJamat${di}-${ji}">জামাত</label>
-            <input id="sylJamat${di}-${ji}" data-syl-jamat="${di}:${ji}"
-              value="${esc(jamat.name)}" placeholder="জামাতের নাম">
-          </div>
-          <button class="btn small ghost" type="button"
-            onclick="sylDeleteJamat(${di},${ji})">জামাত মুছুন</button>
-        </div>
-        <label for="sylSubjects${di}-${ji}">বিষয় — প্রতি লাইনে একটি</label>
-        <textarea id="sylSubjects${di}-${ji}" rows="4"
-          data-syl-subjects="${di}:${ji}">${esc((jamat.subjects || []).join('\n'))}</textarea>
-      </div>`).join('')}
-      <button class="btn small" type="button"
-        onclick="sylAddJamat(${di})">+ জামাত যোগ করুন</button>
-    </div>`).join('')}
-    <div class="syl-actions">
-      <button class="btn ghost" type="button"
-        onclick="sylAddDivision()">+ বিভাগ যোগ করুন</button>
+      <label for="sylJamatSelect">জামাত</label>
+      <select id="sylJamatSelect" onchange="sylPickJamat(this.value)">
+        ${div.jamats.map((j, i) =>
+          opt(j.name, i, sylSelJamat, 'জামাত')).join('')}
+      </select>
+      ${jamat ? `
+      <label for="sylJamatName">জামাতের নাম</label>
+      <input id="sylJamatName" value="${esc(jamat.name)}"
+        placeholder="জামাতের নাম">
+      <div class="syl-btns">
+        <button class="btn small ghost" type="button"
+          onclick="sylAddJamat()">+ নতুন জামাত</button>
+        <button class="btn small ghost" type="button"
+          onclick="sylDeleteJamat()">জামাত মুছুন</button>
+      </div>
+      <label for="sylSubjects">বিষয় — প্রতি লাইনে একটি</label>
+      <textarea id="sylSubjects" rows="5">${esc((jamat.subjects || []).join('\n'))}</textarea>
+      ` : `
+      <p class="meta">এই বিভাগে জামাত নেই।</p>
+      <div class="syl-btns">
+        <button class="btn small ghost" type="button"
+          onclick="sylAddJamat()">+ নতুন জামাত</button>
+      </div>`}
+      ` : `
+      <p class="meta">বিভাগ নেই।</p>
+      <div class="syl-btns">
+        <button class="btn small ghost" type="button"
+          onclick="sylAddDivision()">+ নতুন বিভাগ</button>
+      </div>`}
       <button class="btn syl-save" type="button"
         onclick="sylSave()">সিলেবাস সেভ করুন</button>
     </div>`;
 }
 
 // Read the boxes back into the draft so unsaved typing survives
-// adding/removing a বিভাগ or জামাত.
+// picking another বিভাগ/জামাত or adding/removing one. Only the
+// picked বিভাগ/জামাত is on screen, so only it is read.
 function sylReadDraft() {
   if (!sylDraft) return;
   const examsEl = document.getElementById('sylExams');
   if (examsEl) sylDraft.exams = sylLines(examsEl.value);
-  document.querySelectorAll('[data-syl-div]').forEach(el => {
-    const div = sylDraft.divisions[Number(el.dataset.sylDiv)];
-    if (div) div.name = el.value.trim();
-  });
-  document.querySelectorAll('[data-syl-jamat]').forEach(el => {
-    const [di, ji] = el.dataset.sylJamat.split(':').map(Number);
-    const jamat = sylDraft.divisions[di] &&
-      sylDraft.divisions[di].jamats[ji];
-    if (jamat) jamat.name = el.value.trim();
-  });
-  document.querySelectorAll('[data-syl-subjects]').forEach(el => {
-    const [di, ji] = el.dataset.sylSubjects.split(':').map(Number);
-    const jamat = sylDraft.divisions[di] &&
-      sylDraft.divisions[di].jamats[ji];
-    if (jamat) jamat.subjects = sylLines(el.value);
-  });
+  const div = sylDraft.divisions[sylSelDiv];
+  if (!div) return;
+  const divEl = document.getElementById('sylDivName');
+  if (divEl) div.name = divEl.value.trim();
+  const jamat = div.jamats[sylSelJamat];
+  if (!jamat) return;
+  const jamatEl = document.getElementById('sylJamatName');
+  if (jamatEl) jamat.name = jamatEl.value.trim();
+  const subjectsEl = document.getElementById('sylSubjects');
+  if (subjectsEl) jamat.subjects = sylLines(subjectsEl.value);
 }
 
+function sylPickDivision(value) {
+  sylReadDraft();
+  sylSelDiv = Number(value) || 0;
+  sylSelJamat = 0;
+  drawAdminSyllabus();
+}
+function sylPickJamat(value) {
+  sylReadDraft();
+  sylSelJamat = Number(value) || 0;
+  drawAdminSyllabus();
+}
 function sylAddDivision() {
   sylReadDraft();
   sylDraft.divisions.push({ name: '',
     jamats: [{ name: '', subjects: [] }] });
+  sylSelDiv = sylDraft.divisions.length - 1;
+  sylSelJamat = 0;
   drawAdminSyllabus();
-  const inputs = document.querySelectorAll('[data-syl-div]');
-  if (inputs.length) inputs[inputs.length - 1].focus();
+  const el = document.getElementById('sylDivName');
+  if (el) el.focus();
 }
-function sylAddJamat(di) {
+function sylAddJamat() {
   sylReadDraft();
-  if (!sylDraft.divisions[di]) return;
-  sylDraft.divisions[di].jamats.push({ name: '', subjects: [] });
+  const div = sylDraft.divisions[sylSelDiv];
+  if (!div) return;
+  div.jamats.push({ name: '', subjects: [] });
+  sylSelJamat = div.jamats.length - 1;
   drawAdminSyllabus();
+  const el = document.getElementById('sylJamatName');
+  if (el) el.focus();
 }
-function sylDeleteDivision(di) {
+function sylDeleteDivision() {
   sylReadDraft();
-  const div = sylDraft.divisions[di];
+  const div = sylDraft.divisions[sylSelDiv];
   if (!div) return;
   if (!confirm('“' + (div.name || 'নামহীন বিভাগ') +
       '” বিভাগ ও এর জামাত-বিষয় মুছে যাবে। মুছবেন?')) return;
-  sylDraft.divisions.splice(di, 1);
+  sylDraft.divisions.splice(sylSelDiv, 1);
+  sylSelJamat = 0;
   drawAdminSyllabus();
 }
-function sylDeleteJamat(di, ji) {
+function sylDeleteJamat() {
   sylReadDraft();
-  const div = sylDraft.divisions[di];
-  const jamat = div && div.jamats[ji];
+  const div = sylDraft.divisions[sylSelDiv];
+  const jamat = div && div.jamats[sylSelJamat];
   if (!jamat) return;
   if (!confirm('“' + (jamat.name || 'নামহীন জামাত') +
       '” জামাত ও এর বিষয় মুছে যাবে। মুছবেন?')) return;
-  div.jamats.splice(ji, 1);
+  div.jamats.splice(sylSelJamat, 1);
   drawAdminSyllabus();
 }
 
@@ -170,28 +213,42 @@ async function sylSave() {
   if (!sylDraft.divisions.length) {
     toast('কমপক্ষে একটি বিভাগ যোগ করুন'); return;
   }
+  // On a problem, jump the dropdowns to that বিভাগ/জামাত so the
+  // admin sees exactly what to fix (only one shows at a time now).
+  const sylFail = (di, ji, msg) => {
+    sylSelDiv = di; sylSelJamat = ji;
+    drawAdminSyllabus();
+    toast(msg);
+  };
   const divSeen = new Set();
-  for (const div of sylDraft.divisions) {
-    if (!div.name) { toast('বিভাগের নাম লিখুন'); return; }
+  for (let di = 0; di < sylDraft.divisions.length; di++) {
+    const div = sylDraft.divisions[di];
+    if (!div.name) { sylFail(di, 0, 'বিভাগের নাম লিখুন'); return; }
     if (divSeen.has(div.name)) {
-      toast('“' + div.name + '” বিভাগ দুইবার আছে'); return;
+      sylFail(di, 0, '“' + div.name + '” বিভাগ দুইবার আছে'); return;
     }
     divSeen.add(div.name);
     if (!div.jamats.length) {
-      toast('“' + div.name + '” বিভাগে জামাত যোগ করুন'); return;
+      sylFail(di, 0, '“' + div.name + '” বিভাগে জামাত যোগ করুন');
+      return;
     }
     const jamatSeen = new Set();
-    for (const jamat of div.jamats) {
+    for (let ji = 0; ji < div.jamats.length; ji++) {
+      const jamat = div.jamats[ji];
       if (!jamat.name) {
-        toast('“' + div.name + '” বিভাগে জামাতের নাম লিখুন'); return;
+        sylFail(di, ji,
+          '“' + div.name + '” বিভাগে জামাতের নাম লিখুন');
+        return;
       }
       if (jamatSeen.has(jamat.name)) {
-        toast('“' + jamat.name + '” জামাত দুইবার আছে'); return;
+        sylFail(di, ji, '“' + jamat.name + '” জামাত দুইবার আছে');
+        return;
       }
       jamatSeen.add(jamat.name);
       jamat.subjects = sylLines((jamat.subjects || []).join('\n'));
       if (!jamat.subjects.length) {
-        toast('“' + jamat.name + '” জামাতের বিষয় লিখুন'); return;
+        sylFail(di, ji, '“' + jamat.name + '” জামাতের বিষয় লিখুন');
+        return;
       }
     }
   }
