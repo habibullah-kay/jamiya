@@ -22,9 +22,10 @@ const rsNum = v => {
   return Number.isFinite(n) ? n : null;
 };
 
-// Syllabus: exams and subjects per division. Stored in
-// db.resultMgmt.simple.syllabus once saved, so later edits to the
-// stored syllabus win over these defaults.
+// Syllabus: exams plus বিভাগ → জামাত → বিষয়, edited on the admin
+// সিলেবাস page (js/admin-syllabus.js) and stored in
+// db.resultMgmt.simple.syllabus. This page only reads it; the
+// defaults below seed the first use.
 const RS_DEFAULT_SYLLABUS = {
   exams: ['প্রথম সাময়িক পরীক্ষা', 'দ্বিতীয় সাময়িক পরীক্ষা',
     'বার্ষিক পরীক্ষা', 'বেফাক কেন্দ্রীয় পরীক্ষা'],
@@ -84,10 +85,19 @@ function rsClasses() {
 function rsSubjectsFor(cls) {
   const syllabus = rsSyllabus();
   const info = rsClasses().find(x => x.value === cls) || {};
-  const list = syllabus.subjects[cls] || syllabus.subjects[info.jamat] ||
-    syllabus.subjects[info.division] ||
-    syllabus.fallbackSubjects || RS_DEFAULT_SYLLABUS.fallbackSubjects;
-  return [...new Set((list || []).map(s => String(s).trim()).filter(Boolean))];
+  const clean = list => [...new Set((list || [])
+    .map(s => String(s).trim()).filter(Boolean))];
+  // বিভাগ → জামাত → বিষয় from the সিলেবাস page wins.
+  if (Array.isArray(syllabus.divisions)) {
+    const div = syllabus.divisions.find(d => d && d.name === info.division);
+    const jamat = div && (div.jamats || [])
+      .find(j => j && j.name === info.jamat);
+    if (jamat) return clean(jamat.subjects);
+  }
+  const subjects = syllabus.subjects || {};
+  return clean(subjects[cls] || subjects[info.jamat] ||
+    subjects[info.division] || syllabus.fallbackSubjects ||
+    RS_DEFAULT_SYLLABUS.fallbackSubjects);
 }
 function rsKey(studentId) {
   return [resultClass, resultExam, studentId].join('|');
@@ -135,17 +145,9 @@ function drawAdminResult() {
         ${subjects.length ? subjects.map(s =>
           `<span class="tag">${esc(s)}</span>`).join(' ')
           : 'বিষয় নেই'}</p>
-      <details class="rs-syllabus-edit">
-        <summary>সিলেবাস বদলান (পরীক্ষা ও এই শ্রেণীর বিষয়)</summary>
-        <div class="form-grid">
-          <div><label for="rsExamsEdit">পরীক্ষা — প্রতি লাইনে একটি</label>
-            <textarea id="rsExamsEdit" rows="4">${esc(exams.join('\n'))}</textarea></div>
-          <div><label for="rsSubjectsEdit">বিষয় — প্রতি লাইনে একটি</label>
-            <textarea id="rsSubjectsEdit" rows="4">${esc(subjects.join('\n'))}</textarea></div>
-        </div>
-        <button class="btn small" type="button"
-          onclick="rsSaveSyllabus()">সিলেবাস সেভ করুন</button>
-      </details>
+      <p class="rs-syllabus-note">পরীক্ষা ও বিষয় বদলাতে মেনুর
+        <button class="btn small ghost" type="button"
+          onclick="openTab('syllabus')">সিলেবাস</button> পেজে যান।</p>
       <div class="rs-publish-row">
         <span class="meta">${rsBn(rows.length)} জন ছাত্র ·
           ${rsBn(saved.length)} জনের ফলাফল সেভ ·
@@ -177,36 +179,6 @@ function drawAdminResult() {
 
 function rsClassChange(v) { resultClass = v; drawAdminResult(); }
 function rsExamChange(v) { resultExam = v; drawAdminResult(); }
-
-// The syllabus itself is admin data on the server: exam list plus
-// subjects for the chosen class. Defaults only seed the first use.
-async function rsSaveSyllabus() {
-  const lines = id => ((document.getElementById(id) || {}).value || '')
-    .split('\n').map(v => v.trim()).filter(Boolean);
-  const exams = [...new Set(lines('rsExamsEdit'))];
-  const subjects = [...new Set(lines('rsSubjectsEdit'))];
-  if (!exams.length) { toast('কমপক্ষে একটি পরীক্ষা লিখুন'); return; }
-  if (!subjects.length) { toast('কমপক্ষে একটি বিষয় লিখুন'); return; }
-  const data = rsData();
-  const before = JSON.stringify(data.syllabus || null);
-  const current = rsSyllabus();
-  data.syllabus = { exams,
-    subjects: { ...(current.subjects || {}), [resultClass]: subjects },
-    fallbackSubjects: current.fallbackSubjects ||
-      RS_DEFAULT_SYLLABUS.fallbackSubjects };
-  try {
-    const r = saveDB(db);
-    if (r) await r;
-  } catch (e) {
-    console.warn('syllabus save failed', e);
-    data.syllabus = JSON.parse(before);
-    toast('সিলেবাস সেভ হয়নি, আবার চেষ্টা করুন');
-    return;
-  }
-  if (!exams.includes(resultExam)) resultExam = exams[0];
-  drawAdminResult();
-  toast('সিলেবাস সেভ হয়েছে ✔');
-}
 
 // Popup: write this student's result (subject marks from the
 // syllabus + optional written result), then সেভ করুন.
