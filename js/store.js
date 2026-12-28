@@ -99,6 +99,10 @@ function seedDB() {
     ],
     applications: [],
     photos: [],
+    // Result management (admin ফলাফল page): subjects, grade scale,
+    // merge groups and marks. Private data only (see pickPrivate),
+    // so guardians never receive other students' marks.
+    resultMgmt: {},
     // Home-page example content (screenshot layout, own short wording).
     // Every field is editable from the admin panel.
     content: defaultContent()
@@ -184,6 +188,7 @@ function loadDB() {
       if (!Array.isArray(db.notices)) db.notices = [];
       if (!Array.isArray(db.sections)) db.sections = [];
       if (!Array.isArray(db.fees)) db.fees = [];
+      if (!db.resultMgmt || typeof db.resultMgmt !== 'object') db.resultMgmt = {};
       for (const x of db.sections) if (!Array.isArray(x.points)) x.points = [];
       for (const k of ['conditions', 'profilePoints', 'discipline', 'success'])
         if (!Array.isArray(db.content[k])) db.content[k] = [];
@@ -283,6 +288,7 @@ function pickPublic(db) {
 }
 function pickPrivate(db) {
   return { students: db.students || [], applications: db.applications || [],
+    resultMgmt: db.resultMgmt || {},
     users: (db.users || []).map(u => { const c = { ...u }; delete c.password; return c; }) };
 }
 // Photos live in Supabase Storage bucket "jamiya-photos" (public read,
@@ -389,6 +395,8 @@ async function syncFromServer() {
     merged.settings = normalizeSettings(merged.settings);
     for (const k of ['sections', 'fees', 'notices', 'photos', 'students', 'applications', 'users'])
       if (!Array.isArray(merged[k])) merged[k] = cur[k] || [];
+    if (!merged.resultMgmt || typeof merged.resultMgmt !== 'object')
+      merged.resultMgmt = cur.resultMgmt || {};
     // Students saved before দাখেলা existed get their unique number here;
     // an admin session saves it back so it is stored on the server.
     if (canAssignDakhila() && ensureStudentDakhila(merged.students)) {
