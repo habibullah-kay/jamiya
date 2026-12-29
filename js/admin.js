@@ -48,14 +48,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') setMenu(false);
 });
 const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-const IC = {
-  apps: '<svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>',
-  students: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 15.2c2.4.3 4.2 1.8 4.9 4.8"/></svg>',
-  teacher: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>',
-  admin: '<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 21 2M16 7l3 3M13.5 9.5l2.5 2.5"/></svg>'
-};
-const stat = (icon, n, label, tab) =>
-  `<button class="stat" onclick="openTab('${tab}')"><span class="ic">${icon}</span><b>${bn(n)}</b><span>${label}</span></button>`;
 const taka = n => { const v = Number(n); return Number.isFinite(v) && v > 0 ? '৳' + v.toLocaleString('bn-BD', { maximumFractionDigits: 2 }) : ''; };
 const tagClass = st => st === 'নতুন আবেদন' ? 'tag warn' : st === 'বাতিল' ? 'tag off' : 'tag';
 
@@ -190,26 +182,7 @@ function render() {
   const badge = document.getElementById('appsCount');
   badge.textContent = bn(newApps.length);
   badge.classList.toggle('hidden', !newApps.length);
-  document.getElementById('tab-dash').innerHTML = `
-    <div class="dash-hero">
-      <h2>আসসালামু আলাইকুম, ${esc(me ? me.name : '')}</h2>
-      <p>${newApps.length ? bn(newApps.length) + 'টি নতুন ভর্তি আবেদন অপেক্ষা করছে।' : 'নতুন কোনো ভর্তি আবেদন নেই।'}</p>
-      <div class="row">
-        <button class="btn small" onclick="openTab('apps')">ভর্তি আবেদন দেখুন</button>
-        <button class="btn small ghost" onclick="openTab('content')">ওয়েবসাইট তথ্য বদলান</button>
-      </div>
-    </div>
-    <div class="stats">
-      ${stat(IC.apps, newApps.length, 'নতুন আবেদন', 'apps')}
-      ${stat(IC.students, db.students.length, 'ছাত্র', 'students')}
-      ${stat(IC.teacher, db.users.filter(u => u.role === 'teacher').length, 'শিক্ষক অ্যাকাউন্ট', 'accounts')}
-      ${stat(IC.admin, db.users.filter(u => u.role === 'admin').length, 'এডমিন অ্যাকাউন্ট', 'accounts')}
-    </div>
-    <h3>সাম্প্রতিক আবেদন</h3>` + (db.applications.length
-      ? db.applications.slice(0, 5).map(a => `<div class="card"><b>${esc(a.name)}</b>
-          <span class="${tagClass(a.status)}">${esc(a.status)}</span>
-          <p class="meta">${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p></div>`).join('')
-      : '<div class="empty">কোনো আবেদন নেই। ভর্তি ফরম থেকে আবেদন এলে এখানে দেখাবে।</div>');
+  document.getElementById('tab-dash').innerHTML = adminHomeHTML(newApps);
 
   document.getElementById('tab-apps').innerHTML = '<h3>ভর্তি আবেদন</h3>'
     + admissionToggleHTML() + (db.applications.length
