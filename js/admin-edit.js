@@ -11,7 +11,7 @@ let editPhotoRemoved = false;
 const FORM_FIELDS = [
   'name', 'nameEn', 'dob', 'birthReg', 'blood', 'className',
   'father', 'fatherPhone', 'mother', 'motherPhone', 'guardian',
-  'relation', 'phone',
+  'relation', 'phone', 'email',
   'presentVillage', 'presentDivision', 'presentDistrict', 'presentThana', 'presentPost',
   'permanentVillage', 'permanentDivision', 'permanentDistrict', 'permanentThana', 'permanentPost',
   'prev', 'prevClass'
@@ -118,6 +118,7 @@ function editRecordForm(kind, record) {
       ${editField('অভিভাবকের নাম (বাবা-মা ছাড়া অন্য কেউ হলে)', 'guardian', r.guardian)}
       ${editField('ছাত্রের সঙ্গে অভিভাবকের সম্পর্ক', 'relation', r.relation)}
       ${editField('যোগাযোগের মোবাইল নম্বর *', 'phone', r.phone, 'required inputmode="tel"')}
+      ${editField('অভিভাবকের ইমেইল', 'email', r.email, 'autocomplete="email"', 'email')}
     </div>
     ${addressEditFields('present', 'বর্তমান ঠিকানা', r)}
     <label class="edit-check"><input id="editSameAddress" type="checkbox" ${same ? 'checked' : ''}> বর্তমান ও স্থায়ী ঠিকানা একই</label>

@@ -11,18 +11,25 @@
 </header>
 <main class="wrap" style="max-width:440px">
 <form id="form">
-  <label for="username">ইউজার আইডি</label><input id="username" name="username" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="next">
+  <label for="username" id="usernameLabel">ইউজার আইডি</label><input id="username" name="username" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="next">
   <label for="password">পাসওয়ার্ড</label><input id="password" name="password" type="password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="go">
   <p class="row"><button class="btn" type="submit">লগইন</button>
   <a class="btn ghost" href="index.html">হোম</a></p>
+  <p class="row hidden" id="signupRow"><a class="btn ghost" href="guardian-signup.html">টোকেন দিয়ে নতুন অ্যাকাউন্ট খুলুন</a></p>
   <p class="note" id="err" style="color:#b42318;text-align:left"></p>
 </form>
 </main>
-<script src="js/store.js?v=20261228-keyboard2"></script>
+<script src="js/store.js?v=20261229-admission-token"></script>
 <script>
 const role = new URLSearchParams(location.search).get('role') || '';
 const names = { admin: 'এডমিন লগইন', teacher: 'শিক্ষক লগইন', guardian: 'অভিভাবক লগইন' };
 document.getElementById('title').textContent = names[role] || 'লগইন';
+if (role === 'guardian') {
+  // Guardian user ID is the contact mobile number used at signup.
+  document.getElementById('usernameLabel').textContent = 'মোবাইল নম্বর (ইউজার আইডি)';
+  document.getElementById('username').inputMode = 'tel';
+  document.getElementById('signupRow').classList.remove('hidden');
+}
 document.getElementById('form').addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);

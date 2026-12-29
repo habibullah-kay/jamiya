@@ -13,6 +13,13 @@ for (const [id, v] of [['mName', s.name], ['fName', s.name], ['fName2', s.name],
   const el = document.getElementById(id);
   if (el) el.textContent = v;
 }
+// Admission on/off (admin toggle): closed shows on the home card too.
+if (s.admissionOpen === false) {
+  const badge = document.getElementById('mBadge');
+  if (badge) badge.textContent = 'আবেদন বন্ধ';
+  const admBtn = document.getElementById('admBtn');
+  if (admBtn) admBtn.textContent = 'আবেদন বন্ধ আছে';
+}
 const fPhone = document.getElementById('fPhone');
 if (fPhone && s.phone) {
   const digits = String(s.phone).replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g, '');

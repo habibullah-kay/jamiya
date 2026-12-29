@@ -210,10 +210,12 @@ function render() {
           <p class="meta">${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p></div>`).join('')
       : '<div class="empty">কোনো আবেদন নেই। ভর্তি ফরম থেকে আবেদন এলে এখানে দেখাবে।</div>');
 
-  document.getElementById('tab-apps').innerHTML = '<h3>ভর্তি আবেদন</h3>' + (db.applications.length
+  document.getElementById('tab-apps').innerHTML = '<h3>ভর্তি আবেদন</h3>'
+    + admissionToggleHTML() + (db.applications.length
     ? db.applications.map(a => `<div class="card">${a.photo ? `<img class="app-photo" src="${esc(a.photo)}" alt="ছাত্রের ছবি">` : ''}<b>${esc(a.name)}</b>
         <span class="${tagClass(a.status)}">${esc(a.status)}</span>
         <p class="meta">${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p>
+        ${a.email ? `<p class="meta">ইমেইল: ${esc(a.email)}</p>` : ''}
         ${a.nameEn ? `<p class="meta">ইংরেজি নাম: ${esc(a.nameEn)}</p>` : ''}
         ${a.father || a.mother ? `<p class="meta">বাবা: ${esc(a.father || '')}${a.fatherPhone ? ' (' + esc(a.fatherPhone) + ')' : ''} · মা: ${esc(a.mother || '')}${a.motherPhone ? ' (' + esc(a.motherPhone) + ')' : ''}</p>` : ''}
         ${a.relation ? `<p class="meta">অভিভাবকের সম্পর্ক: ${esc(a.relation)}</p>` : ''}
@@ -222,14 +224,17 @@ function render() {
         ${a.permanentAddress ? `<p class="meta">স্থায়ী ঠিকানা: ${esc(a.permanentAddress)}</p>` : ''}
         ${a.prev || a.prevClass ? `<p class="meta">আগে: ${esc(a.prev || '')}${a.prevClass ? ' · ' + esc(a.prevClass) : ''}</p>` : ''}
         ${a.jamat || a.monthlyFee ? `<p class="meta">জামাত: ${esc(a.jamat || '')}${a.monthlyFee ? ' · ধার্য বেতন: ' + taka(a.monthlyFee) + ' / মাস' : ''}</p>` : ''}
-        <div class="row"><button class="btn small ghost" onclick="startEditRecord('application','${idArg(a.id)}')">সব তথ্য এডিট</button></div>
+        <div class="row"><button class="btn small ghost" onclick="printApplication('${idArg(a.id)}')">আবেদন প্রিন্ট করুন</button>
+        <button class="btn small ghost" onclick="startEditRecord('application','${idArg(a.id)}')">সব তথ্য এডিট</button>
+        ${sendSignupLinkButtons(a)}
+        <button class="btn small ghost" onclick="reissueToken('${idArg(a.id)}')">নতুন টোকেন দিন</button></div>
         ${isEditing('application', a.id) ? editRecordForm('application', a) : ''}
         ${a.status === 'নতুন আবেদন' ? `<div class="form-grid">
           <div><label>জামাতের নাম</label><input id="jamat-${idArg(a.id)}" value="${esc(a.jamat || '')}" placeholder="জামাতের নাম লিখুন"></div>
           <div><label>ধার্য বেতন (টাকা / মাস)</label><input id="fee-${idArg(a.id)}" type="number" inputmode="decimal" min="1" step="0.01" value="${esc(a.monthlyFee || '')}" placeholder="যেমন: 1500"></div>
           </div>
           <div class="row">
-          <button class="btn small" onclick="approve('${idArg(a.id)}')">ভর্তি নিশ্চিত + অভিভাবক আইডি</button>
+          <button class="btn small" onclick="approve('${idArg(a.id)}')">ভর্তি নিশ্চিত করুন</button>
           <button class="btn small danger" onclick="rejectApp('${idArg(a.id)}')">বাতিল</button></div>` : ''}
       </div>`).join('')
     : '<div class="empty">কোনো আবেদন নেই। ভর্তি ফরম থেকে আবেদন এলে এখানে দেখাবে।</div>');
@@ -250,8 +255,9 @@ function render() {
       <div><label>ইউজার আইডি</label><input name="username" required></div>
       <div><label>পাসওয়ার্ড (১০+ অক্ষর, অক্ষর ও সংখ্যা)</label><input name="password" type="password" required minlength="10" autocomplete="new-password"></div>
       <div><label>ধরন</label><select name="role">
-        <option value="teacher">শিক্ষক</option><option value="guardian">অভিভাবক</option><option value="admin">এডমিন</option></select></div>
+        <option value="teacher">শিক্ষক</option><option value="admin">এডমিন</option></select></div>
       </div>
+      <p class="meta">অভিভাবকের অ্যাকাউন্ট এখান থেকে বা অভিভাবক প্যানেল থেকে খোলা যাবে না — আবেদন অনুমোদনের পর অভিভাবক নিজে নম্বর, পাসওয়ার্ড ও ৮ সংখ্যার টোকেন দিয়ে খুলবেন।</p>
       <p class="row"><button class="btn small">অ্যাকাউন্ট খুলুন</button></p>
     </form>
     <h3>সব অ্যাকাউন্ট</h3>` + db.users.map(u => `<div class="card">
@@ -510,7 +516,7 @@ function approve(id) {
   const st = { id: uid('st'), dakhila, applicationId: a.id, name: a.name, nameEn: a.nameEn || '', className: a.className,
     guardian: a.guardian, relation: a.relation || '', father: a.father || '',
     fatherPhone: a.fatherPhone || '', mother: a.mother || '', motherPhone: a.motherPhone || '',
-    phone: a.phone, address: a.presentAddress || a.address || '',
+    phone: a.phone, email: a.email || '', address: a.presentAddress || a.address || '',
     presentAddress: a.presentAddress || a.address || '', permanentAddress: a.permanentAddress || '',
     presentVillage: a.presentVillage || '', presentPost: a.presentPost || '',
     presentThana: a.presentThana || '', presentDistrict: a.presentDistrict || '',
@@ -521,25 +527,19 @@ function approve(id) {
     prev: a.prev || '', prevClass: a.prevClass || '',
     jamat, monthlyFee, status: 'ভর্তি সম্পন্ন', note: '', update: '' };
   db.students.unshift(st);
-  // No student panel/account: only a guardian account is opened.
-  // Guardian account: reuse the one with the same mobile, else open a new ID
-  // so the guardian can see this student in the guardian panel.
-  let g = db.users.find(u => u.role === 'guardian' && a.phone && u.phone === a.phone);
-  let gNote;
-  if (g) {
-    g.studentIds = [...new Set([...(g.studentIds || []), st.id])];
-    gNote = 'অভিভাবকের আগের আইডিতেই ছাত্র যোগ হয়েছে: ' + g.username;
-  } else {
-    let gname = 'guardian' + (db.users.filter(u => u.role === 'guardian').length + 1);
-    while (db.users.some(u => u.username === gname)) gname += '1';
-    const gpass = generateStrongPassword();
-    db.users.push({ id: uid('u'), username: gname, password: gpass, role: 'guardian',
-      name: a.guardian || 'অভিভাবক', phone: a.phone || '', studentIds: [st.id] });
-    gNote = 'অভিভাবকের ইউজার আইডি: ' + gname + '\nঅভিভাবকের পাসওয়ার্ড: ' + gpass;
-  }
+  // No guardian ID is created here or from any panel. The guardian
+  // opens the account with mobile number + own password + the
+  // 8-digit token from application time, now that this approval
+  // (status + studentId) is saved. Same mobile = same account: a
+  // second student's token links into the existing account.
+  const g = db.users.find(u => u.role === 'guardian' && a.phone
+    && normalizePhoneBD(u.phone || u.username) === normalizePhoneBD(a.phone));
+  const gNote = g
+    ? 'এই নম্বরে আগের অ্যাকাউন্ট আছে — আগের পাসওয়ার্ড আর এই আবেদনের টোকেন দিলে ছাত্র একই অ্যাকাউন্টে যোগ হবে।'
+    : 'অভিভাবক এখন টোকেন দিয়ে অ্যাকাউন্ট খুলতে পারবেন।';
   a.status = 'ভর্তি সম্পন্ন'; a.studentId = st.id; a.dakhila = dakhila; a.jamat = jamat; a.monthlyFee = monthlyFee;
   save();
-  alert(`ভর্তি সম্পন্ন ✔\nদাখেলা (আইডি): ${dakhila}\nজামাত: ${jamat}\nধার্য বেতন: ${taka(monthlyFee)} / মাস\n${gNote}\nজানিয়ে দিন।`);
+  alert(`ভর্তি সম্পন্ন ✔\nদাখেলা (আইডি): ${dakhila}\nজামাত: ${jamat}\nধার্য বেতন: ${taka(monthlyFee)} / মাস\n${gNote}\nঅ্যাকাউন্ট খোলার লিংক: ${guardianSignupUrl(a.phone, '')}\n“ইমেইলে লিংক / মেসেজে লিংক” বাটনে লিংক পাঠিয়ে দিন। আবেদন প্রিন্ট করে ছাত্রকে দিন।`);
 }
 function rejectApp(id) {
   const a = db.applications.find(x => x.id === id);
@@ -559,7 +559,7 @@ async function delStudent(id) {
     await deletePhotoFromServer(oldPhoto);
 }
 function linkGuardian(studentId) {
-  const username = prompt('অভিভাবকের ইউজার আইডি লিখুন (অ্যাকাউন্ট ট্যাবে অভিভাবক অ্যাকাউন্ট খুলুন)');
+  const username = prompt('অভিভাবকের ইউজার আইডি (মোবাইল নম্বর) লিখুন — অ্যাকাউন্ট টোকেন দিয়ে খোলা থাকতে হবে');
   if (!username) return;
   const g = db.users.find(u => u.username === username.trim() && u.role === 'guardian');
   if (!g) { toast('এই আইডিতে অভিভাবক অ্যাকাউন্ট পাওয়া যায়নি'); return; }

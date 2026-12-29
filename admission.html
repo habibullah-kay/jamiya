@@ -5,11 +5,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261228-responsive"></head>
+<link rel="stylesheet" href="css/style.css?v=20261229-admission-token"></head>
 <body>
 <header><h1>ভর্তি ফরম</h1><div class="addr">জামিয়া কুরআনিয়া ইমদাদিয়া · আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</div>
 </header>
 <main class="wrap">
+<div id="closed" class="card hidden" style="margin-top:18px">
+  <b>আবেদন এখন বন্ধ আছে।</b>
+  <p>এডমিন আবেদন চালু করলে এখান থেকে আবেদন করা যাবে। জরুরি প্রয়োজনে দফতরে যোগাযোগ করুন: ০১৩৪২৭৩৯৭৩৫</p>
+  <p class="row"><a class="btn ghost" href="index.html">হোম</a></p>
+</div>
 <form id="form">
   <h3 class="form-sec">ছাত্রের তথ্য</h3>
   <label>ছাত্রের ছবি</label>
@@ -40,7 +45,9 @@
   <label>মায়ের মোবাইল নম্বর</label><input name="motherPhone" inputmode="tel">
   <label>অভিভাবকের নাম (বাবা-মা ছাড়া অন্য কেউ হলে)</label><input name="guardian">
   <label>ছাত্রের সঙ্গে অভিভাবকের সম্পর্ক</label><input name="relation">
-  <label>যোগাযোগের মোবাইল নম্বর *</label><input name="phone" required inputmode="tel">
+  <label>যোগাযোগের মোবাইল নম্বর *</label><input name="phone" required inputmode="tel" placeholder="01XXXXXXXXX">
+  <label>অভিভাবকের ইমেইল *</label><input name="email" type="email" required autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="example@mail.com">
+  <p class="pledge-hint">আবেদন শেষে ৮ সংখ্যার টোকেন ও অ্যাকাউন্ট খোলার লিংক পাবেন। এই নম্বর আর টোকেন দিয়েই অভিভাবক অ্যাকাউন্ট খুলবে — টোকেনটা যত্নে রাখুন।</p>
 
   <h3 class="form-sec">ঠিকানা</h3>
   <h4 class="addr-title">বর্তমান ঠিকানা</h4>
@@ -80,13 +87,31 @@
 <div id="done" class="card hidden" style="margin-top:18px"></div>
 </main>
 <footer><b>জামিয়া কুরআনিয়া ইমদাদিয়া</b><br>দফতর: ০১৩৪২৭৩৯৭৩৫</footer>
-<script src="js/store.js?v=20261228-keyboard2"></script>
+<script src="js/store.js?v=20261229-admission-token"></script>
 <script src="js/photo.js?v=20261227-review1"></script>
 <script src="js/bd-address.js?v=20261227-review1"></script>
 <script>
 const db = loadDB();
 document.getElementById('className').innerHTML =
   db.sections.map(s => `<option>${esc(s.name)}</option>`).join('');
+// Admission on/off is set by the admin. The cached setting shows at
+// once; the fresh server setting is fetched so a just-closed (or
+// just-opened) admission page is right even with an old cache. The
+// server also refuses submits while closed.
+let admissionOpen = db.settings.admissionOpen !== false;
+function drawAdmissionOpen() {
+  document.getElementById('closed').classList.toggle('hidden', admissionOpen);
+  document.getElementById('form').classList.toggle('hidden', !admissionOpen);
+}
+drawAdmissionOpen();
+if (serverEnabled()) {
+  rpc('jamiya_public', {}).then(state => {
+    if (state && state.settings) {
+      admissionOpen = state.settings.admissionOpen !== false;
+      drawAdmissionOpen();
+    }
+  }).catch(err => console.warn('admission state fetch failed', err));
+}
 const pledgeCheck = document.getElementById('pledgeCheck');
 const submitBtn = document.getElementById('submitBtn');
 const pledgeHint = document.getElementById('pledgeHint');
@@ -248,7 +273,7 @@ async function submitAdmission(e) {
   const f = new FormData(e.target);
   const app = { id: uid('a'), status: 'নতুন আবেদন', createdAt: new Date().toISOString() };
   for (const k of ['name','nameEn','dob','birthReg','blood','className','father','fatherPhone',
-    'mother','motherPhone','guardian','relation','phone',
+    'mother','motherPhone','guardian','relation','phone','email',
     'presentVillage','presentPost','presentThana','presentDistrict','presentDivision',
     'permanentVillage','permanentPost','permanentThana','permanentDistrict','permanentDivision',
     'prev','prevClass']) app[k] = String(f.get(k) || '').trim();
@@ -260,10 +285,18 @@ async function submitAdmission(e) {
     else if (v.startsWith('880') && v.length === 13) v = '0' + v.slice(3);
     app[k] = v;
   }
+  app.email = app.email.toLowerCase();
   const doneBox = document.getElementById('done');
+  if (!admissionOpen) { drawAdmissionOpen(); return; }
   if (!/^01[3-9]\d{8}$/.test(app.phone)) {
     doneBox.classList.remove('hidden');
     doneBox.innerHTML = '<b>যোগাযোগের মোবাইল নম্বর ঠিক করে দিন (01 দিয়ে ১১ সংখ্যা)।</b>';
+    doneBox.scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(app.email)) {
+    doneBox.classList.remove('hidden');
+    doneBox.innerHTML = '<b>অভিভাবকের ইমেইল ঠিক করে দিন।</b>';
     doneBox.scrollIntoView({ behavior: 'smooth' });
     return;
   }
@@ -288,21 +321,48 @@ async function submitAdmission(e) {
   if (serverEnabled()) {
     const done = document.getElementById('done');
     try {
-      const savedId = await submitApplication(app);
+      const saved = await submitApplication(app);
+      const savedId = saved && typeof saved === 'object' ? saved.id : saved;
+      const token = saved && typeof saved === 'object' ? saved.token : '';
       done.classList.remove('hidden');
-      done.innerHTML = savedId
-        ? `<b>আবেদন জমা হয়েছে ✔</b><p>ছাত্র: ${esc(app.name)} · ${esc(app.className)}</p>
-           <p>দফতর থেকে যোগাযোগ করা হবে। ভর্তি সম্পন্ন হলে অভিভাবকের ইউজার আইডি ও পাসওয়ার্ড দেওয়া হবে।</p>`
-        : '<b>জমা হয়নি, আবার চেষ্টা করুন।</b>';
+      if (savedId && token) {
+        // 8-digit token + account-opening link. No mail/SMS provider
+        // is wired, so these buttons open the guardian's own mail /
+        // SMS app with the link and token already written.
+        const link = guardianSignupUrl(app.phone, token);
+        const text = `জামিয়া কুরআনিয়া ইমদাদিয়া: ${app.name}-এর আবেদন জমা হয়েছে। `
+          + `অভিভাবক অ্যাকাউন্ট খোলার লিংক: ${link} `
+          + `টোকেন: ${token} (এডমিন অনুমোদনের পর নম্বর, পাসওয়ার্ড ও টোকেন দিয়ে অ্যাকাউন্ট খুলুন)`;
+        const mail = 'mailto:' + encodeURIComponent(app.email)
+          + '?subject=' + encodeURIComponent('অভিভাবক অ্যাকাউন্ট খোলার লিংক ও টোকেন')
+          + '&body=' + encodeURIComponent(text);
+        const sms = 'sms:' + app.phone + '?&body=' + encodeURIComponent(text);
+        done.innerHTML = `<b>আবেদন জমা হয়েছে ✔</b><p>ছাত্র: ${esc(app.name)} · ${esc(app.className)}</p>
+           <p>আপনার ৮ সংখ্যার টোকেন: <b style="font-size:26px;letter-spacing:3px">${esc(token)}</b></p>
+           <p>টোকেনটা যত্নে রাখুন / স্ক্রিনশট নিন। এডমিন আবেদন অনুমোদন করলে অ্যাকাউন্ট খোলার লিংকে গিয়ে যোগাযোগের নম্বর (${esc(app.phone)}), নিজের পাসওয়ার্ড আর এই টোকেন দিয়ে অভিভাবক অ্যাকাউন্ট খুলবেন।</p>
+           <p class="row"><a class="btn small" href="${esc(mail)}">ইমেইলে লিংক পাঠান</a>
+           <a class="btn small ghost" href="${esc(sms)}">মেসেজে লিংক পাঠান</a>
+           <a class="btn small ghost" href="${esc(link)}">অ্যাকাউন্ট খোলার লিংক</a></p>`;
+      } else if (savedId) {
+        done.innerHTML = `<b>আবেদন জমা হয়েছে ✔</b><p>ছাত্র: ${esc(app.name)} · ${esc(app.className)}</p>
+           <p>টোকেন ব্যবস্থা এখনো সার্ভারে চালু হয়নি — দফতর থেকে টোকেন নিন। দফতর: ০১৩৪২৭৩৯৭৩৫</p>`;
+      } else {
+        done.innerHTML = '<b>জমা হয়নি, আবার চেষ্টা করুন।</b>';
+      }
       if (savedId) { e.target.reset(); clearPhoto(); uploadedPhotoFor = ''; uploadedPhotoUrl = ''; fillAddress('present'); fillAddress('permanent'); syncAddress(); }
     } catch (err) {
       done.classList.remove('hidden');
       const msg = String(err && err.message || err);
-      done.innerHTML = /duplicate_application/.test(msg)
-        ? '<b>এই ছাত্রের আবেদন আগেই জমা আছে। দফতর থেকে যোগাযোগ করা হবে।</b>'
-        : /rate_limited/.test(msg)
-          ? '<b>অনেকবার আবেদন করা হয়েছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।</b>'
-          : '<b>জমা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</b>';
+      done.innerHTML = /admission_closed/.test(msg)
+        ? '<b>আবেদন এখন বন্ধ আছে।</b>'
+        : /duplicate_application/.test(msg)
+          ? '<b>এই ছাত্রের আবেদন আগেই জমা আছে। দফতর থেকে যোগাযোগ করা হবে।</b>'
+          : /email required/.test(msg)
+            ? '<b>অভিভাবকের ইমেইল ঠিক করে দিন।</b>'
+            : /rate_limited/.test(msg)
+              ? '<b>অনেকবার আবেদন করা হয়েছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।</b>'
+              : '<b>জমা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</b>';
+      if (/admission_closed/.test(msg)) { admissionOpen = false; drawAdmissionOpen(); }
     }
     done.scrollIntoView({ behavior: 'smooth' });
     return;
@@ -321,7 +381,7 @@ async function submitAdmission(e) {
   done.classList.remove('hidden');
   done.innerHTML = readBack
     ? `<b>আবেদন জমা হয়েছে ✔</b><p>ছাত্র: ${esc(app.name)} · ${esc(app.className)}</p>
-       <p>দফতর থেকে যোগাযোগ করা হবে। ভর্তি সম্পন্ন হলে অভিভাবকের ইউজার আইডি ও পাসওয়ার্ড দেওয়া হবে।</p>`
+       <p>দফতর থেকে যোগাযোগ করা হবে। অনুমোদনের পর টোকেন দিয়ে অভিভাবক অ্যাকাউন্ট খুলতে পারবেন।</p>`
     : '<b>জমা হয়নি, আবার চেষ্টা করুন।</b>';
   e.target.reset();
   clearPhoto();

@@ -98,6 +98,8 @@ function seedDB() {
       address: 'আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ',
       phone: '০১৩৪২৭৩৯৭৩৫',
       badge: 'আবেদন চলছে',
+      // Admin চালু/বন্ধ করে আবেদন পেজ (ভর্তি আবেদন ট্যাব থেকে).
+      admissionOpen: true,
       notice: 'ভর্তি আবেদন গ্রহণ করা হচ্ছে। আবেদনের আগে জামিয়া পরিচিতি দেখে নিন।'
     },
     sections: [
@@ -197,6 +199,8 @@ function normalizeContent(content) {
 }
 function normalizeSettings(settings) {
   const s = Object.assign(seedDB().settings, settings || {});
+  // Only an explicit false closes admission; old data has no field.
+  s.admissionOpen = s.admissionOpen !== false;
   if (s.notice === 'ভর্তি আবেদন গ্রহণ করা হচ্ছে। আবেদনের আগে শর্তসমূহ মিলিয়ে নিন।')
     s.notice = seedDB().settings.notice;
   return s;
@@ -467,7 +471,7 @@ async function syncFromServer() {
     // The fresh data is already cached for the next page.
     const ae = typeof document !== 'undefined' && document.activeElement;
     const typing = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName || '');
-    const formPage = /(^|\/)(adminj|shikkhokj)(\/|$)|login\.html|password-change\.html|admission\.html/
+    const formPage = /(^|\/)(adminj|shikkhokj)(\/|$)|login\.html|password-change\.html|admission\.html|guardian-signup\.html/
       .test(location.pathname);
     if (!formPage && !typing) location.reload();
   } catch (e) { console.warn('server sync failed', e); }
@@ -502,7 +506,50 @@ async function serverLogin(role, username, password) {
   return res.user;
 }
 async function submitApplication(app) {
+  // Returns { id, token }: the 8-digit guardian token, shown once.
   return rpc('jamiya_submit_application', { p_app: app });
+}
+// Bangladeshi mobile, normalized: Bangla digits and +880 become 01...
+function normalizePhoneBD(v) {
+  let s = String(v || '')
+    .replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d))
+    .replace(/[^0-9+]/g, '');
+  if (s.startsWith('+880')) s = '0' + s.slice(4);
+  else if (s.startsWith('880') && s.length === 13) s = '0' + s.slice(3);
+  return s;
+}
+// Guardian account opening: mobile number + own password + 8-digit
+// token, only after admin approval (server enforces; see
+// supabase-admission-token.sql). Same mobile = same account, so a
+// second student's token links into the existing account when the
+// same password is entered. On success the guardian is logged in.
+async function guardianSignup(phone, password, token) {
+  const res = await rpc('jamiya_guardian_signup',
+    { p_phone: phone, p_password: password, p_token: token });
+  if (!res || res.error) return res;
+  if (res.state) {
+    const merged = { ...loadDB(), ...res.state };
+    rememberState(merged, res.state._version);
+    delete merged._version;
+    cacheDB(merged);
+  }
+  setSession({ ...res.user, token: res.token });
+  return res;
+}
+async function adminReissueToken(applicationId) {
+  const s = session();
+  if (!serverEnabled() || !s || !s.token || s.role !== 'admin')
+    throw new Error('admin login required');
+  return rpc('jamiya_admin_reissue_token',
+    { p_token: s.token, p_application_id: applicationId });
+}
+// Account-opening link for email/SMS. No mail/SMS provider is wired,
+// so the site prepares mailto:/sms: links with this URL in the body.
+function guardianSignupUrl(phone, token) {
+  const base = new URL('guardian-signup.html', location.href);
+  if (phone) base.searchParams.set('phone', phone);
+  if (token) base.searchParams.set('token', token);
+  return base.href;
 }
 async function changePassword(password, token) {
   const s = session();

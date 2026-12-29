@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>অভিভাবক অ্যাকাউন্ট খুলুন — জামিয়া কুরআনিয়া ইমদাদিয়া</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261229-admission-token"></head>
+<body>
+<header><h1>অভিভাবক অ্যাকাউন্ট খুলুন</h1><div class="addr">জামিয়া কুরআনিয়া ইমদাদিয়া</div>
+</header>
+<main class="wrap" style="max-width:440px">
+<p class="note" style="text-align:left">আবেদনের সময় দেওয়া যোগাযোগের মোবাইল নম্বর, নিজের পাসওয়ার্ড আর ৮ সংখ্যার টোকেন দিন। এডমিন আবেদন অনুমোদন করলেই অ্যাকাউন্ট খুলবে। এক টোকেন দিয়ে একবারই অ্যাকাউন্ট খোলা/ছাত্র যোগ করা যাবে। একই নম্বরে আগের অ্যাকাউন্ট থাকলে আগের পাসওয়ার্ডই দিন — নতুন ছাত্র একই অ্যাকাউন্টে যোগ হবে।</p>
+<form id="form">
+  <label for="phone">যোগাযোগের মোবাইল নম্বর</label><input id="phone" name="phone" type="tel" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="tel" enterkeyhint="next" placeholder="01XXXXXXXXX">
+  <label for="token">৮ সংখ্যার টোকেন</label><input id="token" name="token" type="text" required autocomplete="one-time-code" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="numeric" maxlength="8" enterkeyhint="next" placeholder="আবেদনের পর পাওয়া টোকেন">
+  <label for="password">পাসওয়ার্ড (১০+ অক্ষর, অক্ষর ও সংখ্যা)</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next">
+  <label for="password2">পাসওয়ার্ড আবার দিন</label><input id="password2" name="password2" type="password" required minlength="10" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+  <p class="row"><button class="btn" id="submitBtn" type="submit">অ্যাকাউন্ট খুলুন</button>
+  <a class="btn ghost" href="login.html?role=guardian">লগইন</a></p>
+  <p class="note" id="err" style="color:#b42318;text-align:left"></p>
+  <p class="note" id="ok" style="color:#14532d;text-align:left"></p>
+</form>
+</main>
+<script src="js/store.js?v=20261229-admission-token"></script>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get('phone')) document.getElementById('phone').value = q.get('phone');
+if (q.get('token')) document.getElementById('token').value = q.get('token');
+const errBox = document.getElementById('err');
+const okBox = document.getElementById('ok');
+let busy = false;
+document.getElementById('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (busy) return;
+  errBox.textContent = ''; okBox.textContent = '';
+  const f = new FormData(e.target);
+  const phone = normalizePhoneBD(f.get('phone'));
+  const token = String(f.get('token') || '')
+    .replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g, '');
+  const password = String(f.get('password') || '');
+  if (!/^01[3-9]\d{8}$/.test(phone)) {
+    errBox.textContent = 'যোগাযোগের মোবাইল নম্বর ঠিক করে দিন (01 দিয়ে ১১ সংখ্যা)।'; return;
+  }
+  if (!/^\d{8}$/.test(token)) {
+    errBox.textContent = '৮ সংখ্যার টোকেন ঠিক করে দিন।'; return;
+  }
+  if (password !== String(f.get('password2') || '')) {
+    errBox.textContent = 'দুই পাসওয়ার্ড মেলেনি।'; return;
+  }
+  const weak = strongPasswordError(password, phone);
+  if (weak) { errBox.textContent = weak; return; }
+  if (!serverEnabled()) {
+    errBox.textContent = 'সার্ভার চালু নেই, দফতরে যোগাযোগ করুন।'; return;
+  }
+  busy = true;
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'খোলা হচ্ছে…';
+  try {
+    const res = await guardianSignup(phone, password, token);
+    if (!res || res.error) {
+      errBox.textContent = {
+        not_approved: 'আবেদন এখনো অনুমোদন হয়নি। অনুমোদনের পর এই টোকেন দিয়েই অ্যাকাউন্ট খুলতে পারবেন।',
+        invalid_token: 'নম্বর বা টোকেন মেলেনি। আবেদনের নম্বর আর ৮ সংখ্যার টোকেন ঠিক করে দিন।',
+        account_exists: 'এই নম্বরে আগেই অ্যাকাউন্ট আছে। আগের পাসওয়ার্ড দিয়ে আবার চেষ্টা করুন — নতুন ছাত্র একই অ্যাকাউন্টে যোগ হবে।',
+        weak_password: 'পাসওয়ার্ড শক্ত করুন: কমপক্ষে ১০ অক্ষর, অক্ষর ও সংখ্যা দুটোই।',
+        locked: 'অনেকবার ভুল হয়েছে — ১৫ মিনিট পরে আবার চেষ্টা করুন।'
+      }[(res && res.error) || ''] || 'অ্যাকাউন্ট খোলা হয়নি, আবার চেষ্টা করুন।';
+      return;
+    }
+    okBox.textContent = 'অ্যাকাউন্ট খোলা হয়েছে ✔ অভিভাবক প্যানেলে যাওয়া হচ্ছে…';
+    location.href = 'guardian.html';
+  } catch (err) {
+    console.warn('guardian signup failed', err);
+    errBox.textContent = /PGRST202|Could not find the function/i.test(String(err && err.message || err))
+      ? 'অ্যাকাউন্ট খোলার ব্যবস্থা এখনো সার্ভারে চালু হয়নি। দফতরে যোগাযোগ করুন।'
+      : 'সার্ভারে যোগাযোগ হয়নি, আবার চেষ্টা করুন।';
+  } finally {
+    busy = false;
+    btn.disabled = false; btn.textContent = 'অ্যাকাউন্ট খুলুন';
+  }
+});
+</script>
+</body></html>
