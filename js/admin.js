@@ -17,13 +17,14 @@ function openTab(name) {
       && !confirm('রেজাল্টে অসেভ করা পরিবর্তন আছে। অন্য পেজে গেলে খসড়া এই ট্যাবে থাকবে, কিন্তু সার্ভারে যাবে না। যাবেন?'))
     return;
   tabs.querySelectorAll('button[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
-  for (const t of ['dash', 'apps', 'students', 'fee', 'result', 'syllabus', 'txn', 'accounts', 'content'])
+  for (const t of ['dash', 'apps', 'students', 'fee', 'result', 'syllabus', 'attendance', 'txn', 'accounts', 'content'])
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
   if (name === 'txn' && txnRows === null && !txnLoading) loadTransactions();
   if (name === 'fee' && typeof loadAdminFees === 'function'
       && feeRows === null && !feeLoading) loadAdminFees();
   if (name === 'result' && typeof drawAdminResult === 'function') drawAdminResult();
   if (name === 'syllabus' && typeof drawAdminSyllabus === 'function') drawAdminSyllabus();
+  if (name === 'attendance' && typeof drawAdminAttendance === 'function') drawAdminAttendance();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 const menuBtn = document.getElementById('menuBtn');

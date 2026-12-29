@@ -50,7 +50,7 @@ function mergeStates(base, local, server) {
     });
     out[key] = merged;
   }
-  for (const key of ['settings', 'content', 'resultMgmt']) {
+  for (const key of ['settings', 'content', 'resultMgmt', 'attendance']) {
     const rec = mergeRecord(base[key], local[key], server[key]);
     if (rec === null) return null;
     out[key] = rec;

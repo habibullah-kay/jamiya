@@ -650,3 +650,31 @@ p,li,dd,td,th{overflow-wrap:anywhere}
 #form input:not([type="checkbox"]){position:relative;z-index:1;pointer-events:auto;
   -webkit-user-select:text;user-select:text;touch-action:manipulation;
   -webkit-appearance:none;appearance:none;line-height:1.4}
+
+/* Attendance (হাজিরা): teacher marking, admin report, guardian view */
+.att-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.att-tools label{text-align:left;font-weight:700;color:var(--green)}
+.att-tools input,.att-tools select{margin-top:4px;height:52px;background:#fff}
+.att-summary{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.att-chip{border:1px solid var(--line);background:var(--soft);color:var(--green);border-radius:14px;padding:4px 12px;font-weight:700;font-size:14px}
+.att-chip.absent{background:#fdecea;border-color:#f3c6c1;color:#b42318}
+.att-chip.leave{background:#fff7df;border-color:#e8d9a8;color:#7a5c12}
+.att-rows{display:grid;gap:8px}
+.att-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #e0ece4;border-radius:14px;padding:10px 12px}
+.att-name{flex:1 1 160px;min-width:0}
+.att-name b{color:var(--green);display:block}
+.att-name small{color:#444;display:block}
+.att-btns{display:flex;gap:6px;flex-wrap:wrap}
+.att-btn{font-family:inherit;font-weight:700;font-size:14.5px;min-height:42px;padding:7px 13px;border-radius:22px;border:1.5px solid var(--line);background:#fff;color:#333;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.att-btn:active{transform:scale(.97)}
+.att-btn.present.on{background:#14532d;border-color:#14532d;color:#fff}
+.att-btn.absent.on{background:#b42318;border-color:#b42318;color:#fff}
+.att-btn.leave.on{background:#b98a12;border-color:#b98a12;color:#fff}
+.att-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.att-table-wrap{overflow-x:auto;background:#fff;border:1px solid #e0ece4;border-radius:14px}
+.att-table{border-collapse:collapse;width:100%;min-width:520px}
+.att-table th,.att-table td{padding:9px 12px;text-align:left;border-bottom:1px solid #e7f0ea}
+.att-table th{color:var(--green);background:var(--soft)}
+.att-table td small{display:block;color:#444}
+.att-day{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px dashed #dcebe1}
+.att-day:last-child{border-bottom:0}

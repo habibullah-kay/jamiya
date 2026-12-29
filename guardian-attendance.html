@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>হাজিরা — জামিয়া কুরআনিয়া ইমদাদিয়া</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261229-attendance">
+<link rel="stylesheet" href="css/logo.css?v=20261227-review1">
+<script src="js/store.js?v=20261229-attendance"></script>
+<script>if (!guard('guardian')) document.documentElement.style.display = 'none';</script>
+</head>
+<body>
+<div class="panel guardian-panel">
+  <header class="g-head">
+    <span class="madrasa-logo" aria-hidden="true"></span>
+    <span class="g-name"><b id="gMadrasaName">জামিয়া কুরআনিয়া ইমদাদিয়া</b><small id="gMadrasaAddr">আলীগঞ্জ, ফতুল্লা, নারায়ণগঞ্জ</small></span>
+    <button class="g-notify-btn" id="gNotifyBtn" type="button" aria-label="নোটিফিকেশন" aria-expanded="false" aria-controls="gNotify">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.5H6c1.2-1.5 1.8-3.2 1.8-5.2V9.8a4.2 4.2 0 0 1 8.4 0v1.5c0 2 .6 3.7 1.8 5.2Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></svg>
+      <span class="g-notify-badge hidden" id="gNotifyBadge" aria-hidden="true"></span>
+    </button>
+    <section class="g-notify hidden" id="gNotify" aria-label="নোটিফিকেশন">
+      <div class="g-notify-head"><b>নোটিফিকেশন</b><span id="gNotifyCount"></span></div>
+      <div class="g-notify-list" id="gNotifyList"></div>
+      <a class="g-notify-all" href="guardian-notice.html">সব নোটিশ দেখুন</a>
+    </section>
+    <button class="g-menu-btn" id="gMenuBtn" type="button" aria-label="মেনু" aria-expanded="false" aria-controls="gMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="g-menu hidden" id="gMenu" aria-label="মেনু">
+      <a href="guardian.html#secStudents">আমার ছাত্র</a>
+      <a href="guardian.html#secApps">ভর্তি আবেদনের অবস্থা</a>
+      <a href="guardian-fee.html">বেতন</a>
+      <a href="guardian-result.html">ফলাফল</a>
+      <a href="guardian-attendance.html">হাজিরা</a>
+      <a href="guardian-fee.html#secReceipts">আগের বেতনের রশিদ</a>
+      <a href="guardian-notice.html">নোটিশ</a>
+      <a href="guardian-password.html">পাসওয়ার্ড বদলান</a>
+      <a class="g-menu-link" href="index.html">হোম</a>
+      <button class="g-menu-link" type="button" onclick="logout()">লগআউট</button>
+    </nav>
+  </header>
+  <div class="topbar"><h1>হাজিরা</h1>
+    <span class="top-actions"><a class="btn small ghost" href="guardian.html">মেইন পেজে ফিরুন</a></span></div>
+  <h3 id="secAttendance">ছাত্রের হাজিরা</h3>
+  <div id="attendance"></div>
+<script src="js/guardian.js?v=20261229-attendance"></script>
+<script src="js/attendance.js?v=20261229-attendance"></script>
+<script>
+const mine = myStudents();
+const month = attToday().slice(0, 7);
+function attCard(st) {
+  const s = attStats(st.id, month);
+  const days = Object.entries(attData())
+    .filter(([, marks]) => marks && marks[st.id])
+    .sort((a, b) => b[0].localeCompare(a[0])).slice(0, 30);
+  return `<div class="card list-card"><b>${esc(st.name)}</b>${st.jamat || st.className ? ` <span class="tag">${esc(st.jamat || st.className)}</span>` : ''}
+   <div class="att-summary">
+     <span class="att-chip present">এ মাসে উপস্থিত ${attBn(s.present)} দিন</span>
+     <span class="att-chip absent">অনুপস্থিত ${attBn(s.absent)} দিন</span>
+     <span class="att-chip leave">ছুটি ${attBn(s.leave)} দিন</span>
+     <span class="att-chip">শতকরা ${s.pct === null ? '—' : attBn(s.pct) + '%'}</span>
+   </div>
+   ${days.length ? days.map(([date, marks]) =>
+     `<div class="att-day"><span>${esc(date)}</span><b>${ATT_LABEL[marks[st.id]] || ''}</b></div>`).join('')
+     : '<p>এখনো হাজিরা দেওয়া হয়নি।</p>'}
+  </div>`;
+}
+document.getElementById('attendance').innerHTML = mine.length
+  ? mine.map(attCard).join('')
+  : '<div class="card">এখনো কোনো ছাত্র আপনার আইডির সাথে যুক্ত হয়নি।</div>';
+</script>
+</div>
+</body></html>

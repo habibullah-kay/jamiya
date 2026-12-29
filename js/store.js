@@ -134,6 +134,8 @@ function seedDB() {
     // merge groups and marks. Private data only (see pickPrivate),
     // so guardians never receive other students' marks.
     resultMgmt: {},
+    // Attendance: { "YYYY-MM-DD": { studentId: present|absent|leave } }
+    attendance: {},
     // Home-page example content (screenshot layout, own short wording).
     // Every field is editable from the admin panel.
     content: defaultContent()
@@ -222,6 +224,7 @@ function loadDB() {
       if (!Array.isArray(db.sections)) db.sections = [];
       if (!Array.isArray(db.fees)) db.fees = [];
       if (!db.resultMgmt || typeof db.resultMgmt !== 'object') db.resultMgmt = {};
+      if (!db.attendance || typeof db.attendance !== 'object') db.attendance = {};
       for (const x of db.sections) if (!Array.isArray(x.points)) x.points = [];
       for (const k of ['conditions', 'profilePoints', 'discipline', 'success'])
         if (!Array.isArray(db.content[k])) db.content[k] = [];
@@ -319,7 +322,7 @@ function pickPublic(db) {
 }
 function pickPrivate(db) {
   return { students: db.students || [], applications: db.applications || [],
-    resultMgmt: db.resultMgmt || {},
+    resultMgmt: db.resultMgmt || {}, attendance: db.attendance || {},
     users: (db.users || []).map(u => { const c = { ...u }; delete c.password; return c; }) };
 }
 // Photos live in Supabase Storage bucket "jamiya-photos" (gallery
@@ -417,6 +420,7 @@ async function syncFromServer() {
           'guardian.html': 'login.html?role=guardian',
           'guardian-fee.html': 'login.html?role=guardian',
           'guardian-result.html': 'login.html?role=guardian',
+          'guardian-attendance.html': 'login.html?role=guardian',
           'guardian-notice.html': 'login.html?role=guardian',
           'guardian-password.html': 'login.html?role=guardian' };
         if (loginFor[page]) location.replace(loginFor[page]);
@@ -439,6 +443,8 @@ async function syncFromServer() {
     if (!s || s.role !== 'admin') delete merged.resultMgmt;
     else if (!merged.resultMgmt || typeof merged.resultMgmt !== 'object')
       merged.resultMgmt = cur.resultMgmt || {};
+    if (!merged.attendance || typeof merged.attendance !== 'object')
+      merged.attendance = (s && s.token) ? {} : (cur.attendance || {});
     // Students saved before দাখেলা existed get their unique number here;
     // an admin session saves it back so it is stored on the server.
     if (canAssignDakhila() && ensureStudentDakhila(merged.students)) {
