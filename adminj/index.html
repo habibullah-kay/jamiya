@@ -21,7 +21,7 @@
 </main>
 <script src="../js/store.js?v=20261229-admission-token"></script>
 <script>
-if (session()?.role === 'admin') location.replace('../admin.html');
+if (session()?.role === 'admin') location.replace('../admin.html?v=20261230-admin-blank-fix2');
 document.getElementById('form').addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);
@@ -32,7 +32,7 @@ document.getElementById('form').addEventListener('submit', async e => {
       if (!u) { document.getElementById('err').textContent = 'আইডি বা পাসওয়ার্ড মেলেনি।'; return; }
       if (u.locked) { document.getElementById('err').textContent = 'অনেকবার ভুল হয়েছে — ১৫ মিনিট পরে আবার চেষ্টা করুন।'; return; }
       if (u.mustChange) { location.href = '../password-change.html'; return; }
-      location.href = '../admin.html'; return;
+      location.href = '../admin.html?v=20261230-admin-blank-fix2'; return;
     } catch (err) {
       document.getElementById('err').textContent = 'সার্ভারে যোগাযোগ হয়নি, আবার চেষ্টা করুন।';
       return;
@@ -50,7 +50,7 @@ document.getElementById('form').addEventListener('submit', async e => {
     location.href = '../password-change.html'; return;
   }
   setSession(u);
-  location.href = '../admin.html';
+  location.href = '../admin.html?v=20261230-admin-blank-fix2';
 });
 </script>
 </body></html>

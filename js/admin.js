@@ -185,7 +185,8 @@ function render() {
   document.getElementById('tab-dash').innerHTML = adminHomeHTML(newApps);
 
   document.getElementById('tab-apps').innerHTML = '<h3>ভর্তি আবেদন</h3>'
-    + admissionToggleHTML() + (db.applications.length
+    + (typeof admissionToggleHTML === 'function' ? admissionToggleHTML() : '')
+    + (db.applications.length
     ? db.applications.map(a => `<div class="card">${a.photo ? `<img class="app-photo" src="${esc(a.photo)}" alt="ছাত্রের ছবি">` : ''}<b>${esc(a.name)}</b>
         <span class="${tagClass(a.status)}">${esc(a.status)}</span>
         <p class="meta">${esc(a.className)} · অভিভাবক: ${esc(a.guardian)} · ${esc(a.phone)}</p>
@@ -200,7 +201,7 @@ function render() {
         ${a.jamat || a.monthlyFee ? `<p class="meta">জামাত: ${esc(a.jamat || '')}${a.monthlyFee ? ' · ধার্য বেতন: ' + taka(a.monthlyFee) + ' / মাস' : ''}</p>` : ''}
         <div class="row"><button class="btn small ghost" onclick="printApplication('${idArg(a.id)}')">আবেদন প্রিন্ট করুন</button>
         <button class="btn small ghost" onclick="startEditRecord('application','${idArg(a.id)}')">সব তথ্য এডিট</button>
-        ${sendSignupLinkButtons(a)}
+        ${typeof sendSignupLinkButtons === 'function' ? sendSignupLinkButtons(a) : ''}
         <button class="btn small ghost" onclick="reissueToken('${idArg(a.id)}')">নতুন টোকেন দিন</button></div>
         ${isEditing('application', a.id) ? editRecordForm('application', a) : ''}
         ${a.status === 'নতুন আবেদন' ? `<div class="form-grid">
@@ -613,4 +614,11 @@ function editFee(id) {
 function delFee(id) { db.fees = db.fees.filter(x => x.id !== id); save(); }
 function delNotice(id) { db.notices = db.notices.filter(x => x.id !== id); save(); }
 
-render();
+// First render only after every script on the page has loaded.
+// Rendering immediately here crashed whenever a helper script
+// (admin-admission.js) came after admin.js in admin.html or an old
+// cached admin.html mixed script versions: render() stopped after
+// the dashboard and ভর্তি আবেদন / ছাত্র / অ্যাকাউন্ট stayed blank.
+if (document.readyState === 'loading')
+  document.addEventListener('DOMContentLoaded', render);
+else render();
