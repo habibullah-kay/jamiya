@@ -494,3 +494,146 @@ body.rs-pop-open{overflow:hidden}
   .home-quick{grid-template-columns:repeat(2,1fr)}
   .home-hero-row{flex-direction:column}
 }
+
+/* Design from user's file 1.html (2026-12-30): primary #0f5132,
+   secondary #146c43, light #e8f3ed, gold #c59b27, goldLight #fbf6e6,
+   bg #f5f7f6, soft cards, right drawer menu. UI only, all admin pages. */
+body.admin-page{background:#f5f7f6;color:#1f2937;line-height:1.45;-webkit-tap-highlight-color:transparent}
+.admin-shell{padding-top:14px}
+.admin-page ::-webkit-scrollbar{width:6px;height:6px}
+.admin-page ::-webkit-scrollbar-thumb{background:rgba(15,81,50,.22);border-radius:999px}
+
+/* Header: dark green bar, gold-ring logo, name first */
+.admin-head{background:#0f5132;border-bottom:0;box-shadow:0 2px 14px rgba(15,81,50,.25)}
+.admin-head-in{padding:12px 16px}
+.admin-head .madrasa-logo{width:52px;height:52px;border:2px solid #c59b27;background-color:#fff}
+.admin-title h1{font-size:19px;color:#fff;line-height:1.35}
+.admin-title p{font-size:13.5px;color:#cfe3d6;line-height:1.35}
+.admin-head .who{background:rgba(255,255,255,.14);border:1px solid rgba(197,155,39,.6);color:#fff}
+.menu-btn{width:44px;height:44px;border-radius:13px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35)}
+.menu-btn svg{stroke:#fff}
+.menu-btn:active{transform:scale(.985)}
+
+/* Menu: slide-out drawer from the right, like the file */
+.admin-menu{position:fixed;top:0;right:0;height:100dvh;width:min(84vw,320px);min-width:0;
+  border:0;border-left:1px solid rgba(15,81,50,.1);border-radius:0;padding:0 12px 18px;
+  overflow-y:auto;box-shadow:0 0 0 100vmax rgba(0,0,0,.4),-12px 0 32px rgba(0,0,0,.2);
+  animation:admin-drawer-in .24s cubic-bezier(.22,1,.36,1);z-index:80;align-content:start}
+@keyframes admin-drawer-in{from{transform:translateX(100%)}to{transform:none}}
+.admin-menu::before{content:"জামিয়া কুরআনিয়া ইমদাদিয়া\A এডমিন প্যানেল";white-space:pre-line;
+  display:block;margin:0 -12px 12px;padding:18px 18px 16px;background:#0f5132;color:#fff;
+  font-size:16px;font-weight:700;line-height:1.5;border-bottom:2px solid #c59b27}
+.admin-menu button,.admin-menu a{min-height:46px;color:#1f2937;font-size:15.5px;padding:11px 14px;border-radius:12px;margin-bottom:2px}
+.admin-menu button svg{color:#146c43}
+.admin-menu button:hover,.admin-menu button:active,.admin-menu a:hover,.admin-menu a:active{background:#e8f3ed}
+.admin-menu button.on{background:#e8f3ed;color:#0f5132;box-shadow:inset 3px 0 0 #c59b27}
+.admin-menu .count{background:#b42318;color:#fff;font-size:12.5px;min-width:22px;text-align:center}
+.admin-menu button.on .count{background:#b42318;color:#fff}
+.admin-menu .menu-link{border-top:1px solid #e8f3ed}
+.admin-menu a.menu-link{color:#1f2937}
+
+/* Headings, soft cards, tags, empty state */
+.admin-page h3{color:#0f5132}
+.admin-page h3::after{background:linear-gradient(90deg,#c59b27,#dcebe1)}
+.admin-page .card,.form-card,.home-card,.home-stat,.home-q,.admin-page .stat,
+.rs-table-wrap,.syl-table-wrap,.rm-table-wrap,.rm-toolbar,.photo-admin{
+  background:#fff;border:1px solid rgba(15,81,50,.08);border-radius:16px;
+  box-shadow:0 2px 10px rgba(15,81,50,.04)}
+.admin-page .card .meta,.fee-hint,.rs-publish-row .meta{color:#4b5563}
+.admin-page .tag{background:#e8f3ed;border:1px solid #cfe3d6;color:#0f5132;border-radius:999px}
+.admin-page .tag.warn{background:#fbf6e6;border-color:#e8d9a8;color:#7a5c12}
+.admin-page .tag.off{background:#fdecea;border-color:#f3c6c1;color:#b42318}
+.admin-page .empty{border:1.5px dashed #bcd8c6;border-radius:16px;color:#4b5563}
+.admin-page .note.demo-note{background:#fbf6e6;border:1px solid #e8d9a8;color:#7a5c12;border-radius:14px}
+
+/* Buttons + inputs: rounded-xl, 44px touch */
+.admin-page .btn{min-height:44px;background:#0f5132;color:#fff;border-radius:14px;padding:10px 20px;transition:background-color .15s ease,transform .12s ease}
+.admin-page .btn:hover{background:#146c43}
+.admin-page .btn.small{min-height:40px;border-radius:12px}
+.admin-page .btn.ghost{background:#fff;color:#0f5132;border:1px solid #d1d5db}
+.admin-page .btn.ghost:hover{background:#e8f3ed}
+.admin-page .btn.danger{background:#dc2626;color:#fff}
+.admin-page .btn:active{transform:scale(.985)}
+.admin-page label{color:#0f5132}
+.admin-page input,.admin-page select,.admin-page textarea{
+  background:#fff;border:1px solid #d1d5db;border-radius:12px;color:#1f2937}
+.admin-page input:focus,.admin-page select:focus,.admin-page textarea:focus{
+  outline:none;border-color:#146c43;box-shadow:0 0 0 3px rgba(15,81,50,.15)}
+.admin-page .edit-check input[type=checkbox]{accent-color:#146c43}
+.edit-record{border-top:2px solid #c59b27}
+.edit-sec{color:#0f5132}
+
+/* Tables on every page */
+.rs-table th,.syl-table th,.rm-table th{background:#e8f3ed;color:#0f5132}
+.rs-table th,.rs-table td,.syl-table th,.syl-table td{border-bottom:1px solid #e8f3ed}
+.rs-table tbody tr:nth-child(even) td,.syl-table tbody tr:nth-child(even) td{background:#f5f7f6}
+.rs-name b,.syl-table td b,.syl-sec h4,.fee-student-main b{color:#0f5132}
+.admin-page .st-table th{background:#0f5132;color:#fff;top:76px}
+.admin-page .st-table .st-group td{background:#e8f3ed;color:#0f5132}
+.admin-page .st-table .st-dakhila b,.admin-page .st-table .st-phone a{color:#0f5132}
+.admin-page .st-tools input,.admin-page .st-tools select{border:1px solid #d1d5db;border-radius:12px}
+.admin-page .att-row{border:1px solid rgba(15,81,50,.08);border-radius:16px;box-shadow:0 2px 10px rgba(15,81,50,.04)}
+.admin-page .att-btn{border-radius:12px;border:1px solid #d1d5db;min-height:44px}
+.admin-page .att-btn.present.on{background:#0f5132;border-color:#0f5132}
+.admin-page .att-btn.leave.on{background:#c59b27;border-color:#c59b27}
+.admin-page .att-chip{background:#e8f3ed;border-color:#cfe3d6;color:#0f5132}
+.admin-page .att-chip.leave{background:#fbf6e6;border-color:#e8d9a8;color:#7a5c12}
+.fee-month-chip{background:#e8f3ed;border-color:#cfe3d6;color:#0f5132;border-radius:14px}
+.syl-del{color:#dc2626!important}
+
+/* Popups like the file's modal */
+.rs-pop-back,.st-pop-back{background:rgba(0,0,0,.45)}
+.rs-pop,.st-pop{border-radius:16px;border:1px solid rgba(15,81,50,.1);box-shadow:0 18px 44px rgba(0,0,0,.25)}
+.rs-pop-head{background:#f5f7f6;border-bottom:1px solid #e5e7eb}
+.rs-pop-close,.st-pop-close{border:1px solid #d1d5db;border-radius:12px;color:#374151;background:#fff}
+@media(max-width:560px){.rs-pop{border-radius:20px 20px 0 0}}
+
+/* Dashboard home in the file's design */
+.home-hero{background:linear-gradient(145deg,#0f5132,#146c43);border-radius:20px;padding:18px;margin-top:0;box-shadow:0 8px 22px rgba(15,81,50,.22)}
+.home-hero:before,.home-hero:after{display:none}
+.home-hero h2{font-size:23px;line-height:1.4}
+.home-hero p{color:#e8f3ed;font-size:15px}
+.home-btn{min-height:48px;border-radius:14px;background:#c59b27;color:#fff;padding:8px 6px;line-height:1.4}
+.home-btn.ghost{background:#fff;color:#0f5132;border:0}
+.home-btn:active{transform:scale(.985)}
+.home-sec h3{color:#0f5132}
+.home-sec:after{background:linear-gradient(90deg,#c59b27,#dcebe1)}
+.home-sec-link{color:#146c43}
+.home-stat,.home-q,.home-card{border-radius:18px}
+.home-stat:active,.home-q:active{background:#e8f3ed}
+.home-ic{width:44px;height:44px;flex-basis:44px;border-radius:14px;background:#e8f3ed;color:#0f5132}
+.home-ic.gold{background:#fbf6e6;color:#a07d1c}
+.home-stat-tx b{font-size:26px;color:#0f5132;line-height:1.25}
+.home-stat-tx span{color:#4b5563}
+.home-att-top b{font-size:28px;color:#0f5132}
+.home-att-top span{color:#1f2937;font-weight:700}
+.home-bar{background:#e8f3ed;border-radius:999px}
+.home-bar i{background:linear-gradient(90deg,#146c43,#7fbf4d);border-radius:999px}
+.home-att-nums div+div{border-left:1px solid #e8f3ed}
+.home-att-nums b{color:#0f5132}
+.home-att-nums span{color:#4b5563}
+.home-dot.gold{background:#c59b27}
+.home-q-ic{width:48px;height:48px;background:#e8f3ed;color:#0f5132}
+.home-q-label{color:#0f5132}
+.home-badge{top:8px;right:8px;min-width:22px;height:22px;background:#b42318}
+.home-apps{padding:6px 16px}
+.home-app+.home-app{border-top:1px solid #e8f3ed}
+.home-av{background:#e8f3ed;border:0;color:#0f5132}
+.home-app-tx b{color:#1f2937}
+.home-app-tx span{color:#6b7280}
+.home-tag{background:#e8f3ed;border-color:#cfe3d6;color:#0f5132;border-radius:999px}
+.home-tag.warn{background:#fbf6e6;border-color:#e8d9a8;color:#7a5c12}
+.admin-page .stat .ic{background:#e8f3ed}
+.admin-page .stat .ic svg{stroke:#0f5132}
+.admin-page .stat b{color:#0f5132}
+.dash-hero{background:linear-gradient(145deg,#0f5132,#146c43);border-radius:20px}
+.dash-hero .btn{background:#c59b27;color:#fff}
+.dash-hero .btn.ghost{background:#fff;color:#0f5132;border:0}
+@media(max-width:560px){
+  .admin-head .madrasa-logo{width:46px;height:46px}
+  .admin-title h1{font-size:17.5px}
+  .admin-page .st-table th{top:70px}
+}
+.admin-menu::before{text-align:left;font-size:15.5px;overflow-wrap:anywhere}
+.home-stat{padding:14px 10px;gap:8px}
+.home-stat-tx span{font-size:13px;white-space:nowrap}
