@@ -1,6 +1,7 @@
 // Admin admission tools: admission page on/off, application print
 // (to hand to the student), account-opening link by email/SMS, and
-// lost-token reissue. Loaded by admin.html after js/admin.js; the
+// lost-token reissue. Loaded by admin.html before js/admin.js,
+// whose render() calls admissionToggleHTML() at load; the
 // guardian account itself is opened by the guardian with the
 // 8-digit token (guardian-signup.html), never from a panel.
 
